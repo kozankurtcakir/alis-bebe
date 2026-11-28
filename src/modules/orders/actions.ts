@@ -11,7 +11,12 @@ import { startPayment } from "@/modules/payments/service";
 import { call } from "./call";
 import { ORDER_COOKIE, ORDER_NO, orderToken } from "./queries";
 import { orderStatuses } from "./labels";
-import { parseCheckout, settingsSchema, transferSchema } from "./validation";
+import {
+  basicSettingsSchema,
+  parseCheckout,
+  settingsSchema,
+  transferSchema,
+} from "./validation";
 
 type Action = (state: PanelState, form: FormData) => Promise<PanelState>;
 
@@ -214,6 +219,14 @@ export const confirmTransfer: Action = async (_, form) => {
   });
   if (error !== null) return { error };
   return results[z.string().parse(data)] ?? { ok: "Havale onaylandı." };
+};
+
+export const saveBasicSettings: Action = async (_, form) => {
+  await requirePermission("settings.basic");
+  const input = basicSettingsSchema.safeParse(Object.fromEntries(form));
+  if (!input.success) return failed(input.error);
+  const { error } = await call("set_settings", { p: input.data });
+  return error ? { error } : { ok: "Ayarlar kaydedildi." };
 };
 
 export const saveSettings: Action = async (_, form) => {

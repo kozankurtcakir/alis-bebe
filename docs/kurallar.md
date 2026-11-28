@@ -127,6 +127,8 @@ Para iadesi önce `pending` yazılır, sonra sağlayıcıya gönderilir. Cevap g
 - Sipariş iptal edilirse yola çıkmamış gönderi de iptal olur; yola çıkan sipariş iptal edilemez.
 - Geri dönen ürün kendiliğinden stoğa girmez; dönen paket iade kaydı açar, depo kontrol edince satılabilir ürün stoğa döner. Kapıda ödemede dönen siparişten para beklenmez; önceden ödenmişse para kaydı durur.
 - Kapıda ödemede teslimle birlikte firmadan beklenen tutar yazılır. Gelen parayı yalnızca `cod.reconcile` izni olan yazar; kayıt silinmez, eksi tutarla düzeltilir. Eksik veya fazla para panelde uyarıda kalır.
+- `settings.basic` yalnızca resmî tatilleri, mağaza adresini ve mağazada bekleme süresini değiştirir; diğer ayarlar `settings.critical` ister. Kritik ayar içeren istek, temel ayarla birlikte gönderilse de reddedilir.
+- Raporlar kişisel veri içermez; satış `reports.orders`, ürün `reports.products`, stok `reports.stock`, kâr `costs.read` ister. CSV indirmesi işlem geçmişine yazılır.
 - Firmaları `settings.basic` izni olan ekler ve kapatır; firma silinmez. Takip adresi `https://` ile başlar ve `{no}` içerir.
 - Müşteri, paket yola çıkınca firma, takip numarası ve bağlantıyı görür; "Kargoya verildi" e-postasında da yazar.
 

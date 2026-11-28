@@ -155,7 +155,9 @@ $$ select tests.run_as(p_as, format('select public.set_settings(%L)', p)) $$;
 select is(left(tests.set('{"gift_fee": 600}', u), 10), 'HATA 42501', coalesce(u, 'ziyaretçi') || ': ayar değiştiremez')
 from unnest(array[null, 'a', 'ad', 'om', 'cs', 'pm', 'sm']) u;
 select is(left(tests.run_as('sa', $$ select public.set_settings('{"gift_fee": 600}') $$, 'aal1'), 10), 'HATA 42501', 'iki adımsız ayar değişmez');
-select is(tests.run_as(u, 'select count(*) from public.settings'), '0', u || ': ayar okuyamaz') from unnest(array['a', 'ad', 'om']) u;
+select is(tests.run_as(u, 'select count(*) from public.settings'), '0', u || ': ayar okuyamaz') from unnest(array['a', 'om']) u;
+-- Aşama 12: Admin yalnızca temel ayarları okur (rapor.test.sql).
+select is(tests.run_as('ad', 'select count(*) from public.settings'), '3', 'ad: yalnızca temel ayarları okur');
 select is(tests.run_as('sa', 'select count(*) from public.settings'), (select count(*)::text from public.settings), 'Super Admin ayar okur');
 select is(left(tests.set(x), 10), 'HATA 22023', 'geçersiz ayar: ' || x::text)
 from unnest(array['{"uydurma": 1}', '{"gift_fee": -1}', '{"gift_fee": 1.5}', '{"gift_fee": "5"}', '{"gift_fee": null}',

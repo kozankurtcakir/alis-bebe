@@ -221,6 +221,13 @@ export const settingsSchema = z.object({
 
 export type Settings = z.output<typeof settingsSchema>;
 
+/** Admin'in de değiştirebildiği ayarlar; liste veritabanıyla aynıdır. */
+export const basicSettingsSchema = settingsSchema.pick({
+  holidays: true,
+  pickup_address: true,
+  pickup_days: true,
+});
+
 /** 2000 → "20", 150 → "1,50" */
 export const vatInput = (bps: number | null) =>
   bps === null ? "" : priceInput(bps).replace(/,00$/, "");

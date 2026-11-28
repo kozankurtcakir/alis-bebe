@@ -1,4 +1,7 @@
-import { catalogActionLabel } from "@/modules/catalog/labels";
+import {
+  catalogActionKeys,
+  catalogActionLabel,
+} from "@/modules/catalog/labels";
 
 export const roleLabels = {
   super_admin: "Super Admin",
@@ -27,7 +30,18 @@ const actionLabels: Record<string, string> = {
   "stock.critical_level": "Kritik stok seviyesi değişti",
   "import.apply": "Excel dosyası uygulandı",
   "mfa.reset": "İki adımlı doğrulama sıfırlandı",
+  "settings.update": "Ayar değişti",
+  "report.export": "Rapor indirildi",
+  "refund_account.revealed": "İade IBAN'ı gösterildi",
 };
 
 export const actionLabel = (key: string) =>
   actionLabels[key] ?? catalogActionLabel(key) ?? key;
+
+/** İşlem geçmişi süzgecinin seçenekleri, ada göre sıralı. */
+export const auditActionOptions = [
+  ...Object.keys(actionLabels),
+  ...catalogActionKeys,
+]
+  .map((value) => ({ value, label: actionLabel(value) }))
+  .sort((a, b) => a.label.localeCompare(b.label, "tr"));

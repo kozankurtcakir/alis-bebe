@@ -4,14 +4,18 @@ import { CheckField, Field, TextArea } from "@/components/fields";
 import { PanelForm } from "@/components/panel-form";
 import { priceInput } from "@/lib/money";
 import { requirePermission } from "@/modules/auth/access";
-import { saveSettings } from "@/modules/orders/actions";
-import { getSettings } from "@/modules/orders/queries";
+import { saveBasicSettings, saveSettings } from "@/modules/orders/actions";
+import { getBasicSettings, getSettings } from "@/modules/orders/queries";
 import { holidayInput, vatInput } from "@/modules/orders/validation";
 
 export const metadata: Metadata = { title: "Ayarlar" };
 
 export default async function SettingsPage() {
-  await requirePermission("settings.critical");
+  const { permissions } = await requirePermission([
+    "settings.basic",
+    "settings.critical",
+  ]);
+  if (!permissions.includes("settings.critical")) return <BasicSettings />;
   const s = await getSettings();
 
   return (
@@ -182,6 +186,48 @@ export default async function SettingsPage() {
             label="Deneme modu açık"
             name="test_mode"
             defaultChecked={s.test_mode}
+          />
+        </Group>
+      </PanelForm>
+    </div>
+  );
+}
+
+/** Admin: tatiller ve mağazadan teslim; geri kalanı Super Admin'de. */
+async function BasicSettings() {
+  const s = await getBasicSettings();
+  return (
+    <div className="space-y-6">
+      <h1 className="font-baslik text-3xl font-bold">Ayarlar</h1>
+      <p>
+        Ücretler, ödeme yöntemleri, KDV oranları ve sınırları yalnızca Super
+        Admin değiştirir.
+      </p>
+      <PanelForm
+        action={saveBasicSettings}
+        submit="Ayarları kaydet"
+        confirm="Ayarlar kaydedilsin mi? Yeni siparişleri hemen etkiler."
+      >
+        <Group title="Resmî tatiller">
+          <TextArea
+            label="Resmî tatiller"
+            name="holidays"
+            defaultValue={holidayInput(s.holidays)}
+            hint="Her satıra bir gün: 01.01.2027. Havale/EFT bekleme süresi bu günleri saymaz."
+            maxLength={1000}
+          />
+        </Group>
+        <Group title="Mağazadan teslim">
+          <Count
+            label="Bekleme süresi (gün)"
+            name="pickup_days"
+            value={s.pickup_days}
+          />
+          <Field
+            label="Mağaza adresi"
+            name="pickup_address"
+            defaultValue={s.pickup_address}
+            maxLength={200}
           />
         </Group>
       </PanelForm>

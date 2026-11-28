@@ -57,6 +57,10 @@ const verbLabels: Record<string, string> = {
   delete: "silindi",
 };
 
+export const catalogActionKeys = Object.keys(entityLabels).flatMap((entity) =>
+  Object.keys(verbLabels).map((verb) => `${entity}.${verb}`),
+);
+
 /** "products.update" → "Ürün değişti"; katalog işlemi değilse null. */
 export function catalogActionLabel(action: string) {
   const [entity, verb] = action.split(".");

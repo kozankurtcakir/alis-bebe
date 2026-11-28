@@ -329,7 +329,17 @@ const settingsRow = z.object({
   link_days: num,
 }) satisfies z.ZodType<Settings>;
 
-/** RLS ayarları yalnızca Super Admin'e gösterir. */
+/** Admin'in de okuyup değiştirebildiği ayarlar (settings.basic). */
+export async function getBasicSettings() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("settings").select("key, value");
+  if (error) throw new Error(`Ayarlar okunamadı: ${error.code}`);
+  return settingsRow
+    .pick({ holidays: true, pickup_address: true, pickup_days: true })
+    .parse(Object.fromEntries(data.map((s) => [s.key, s.value])));
+}
+
+/** RLS ayarların hepsini yalnızca Super Admin'e gösterir. */
 export async function getSettings() {
   const supabase = await createClient();
   const { data, error } = await supabase.from("settings").select("key, value");

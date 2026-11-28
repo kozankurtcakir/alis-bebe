@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getAccess } from "@/modules/auth/access";
 import { signOut } from "@/modules/auth/actions";
+import { reportPermissions } from "@/modules/reports/labels";
 
 export default function AdminLayout({
   children,
@@ -58,6 +59,11 @@ const links: { href: string; label: string; permission: string[] | string }[] =
       permission: ["import.products", "import.stock"],
     },
     {
+      href: "/yonetim/raporlar",
+      label: "Raporlar",
+      permission: [...reportPermissions],
+    },
+    {
       href: "/yonetim/personel",
       label: "Personel",
       permission: "staff.manage",
@@ -70,7 +76,7 @@ const links: { href: string; label: string; permission: string[] | string }[] =
     {
       href: "/yonetim/ayarlar",
       label: "Ayarlar",
-      permission: "settings.critical",
+      permission: ["settings.basic", "settings.critical"],
     },
   ];
 

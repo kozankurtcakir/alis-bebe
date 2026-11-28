@@ -114,7 +114,8 @@ select set_eq(
     'decide_return', 'receive_return', 'inspect_return', 'create_exchange_shipment', 'hand_over_exchange', 'exchange_to_refund', 'set_refund_account',
     'reveal_refund_account', 'request_refund', 'approve_refund', 'cancel_refund', 'record_manual_refund', 'list_returns', 'return_detail',
     'return_summary', 'order_returns',
-    'is_active_session', 'has_permission', 'fold_tr'],
+    'report_sales', 'report_products', 'report_stock', 'report_profit', 'log_report_export',
+    'is_active_session', 'has_permission', 'fold_tr', 'basic_setting_keys'],
   'giriş yapan kullanıcı yalnızca listedeki fonksiyonları çalıştırabilir');
 
 select is_empty(

@@ -16,7 +16,7 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 | 9 | Kart ödemesi | Başarılı, red, tekrar, gecikme, sahte bildirim testli | Tamam (25.11.2026); proje sahibi onayladı. Yalnızca sahte sağlayıcıyla denendi |
 | 10 | Kargo | Çift gönderi yok; manuel yol çalışır | Tamam (26.11.2026); proje sahibi onayladı. Firma bağlantısı yok, yalnızca manuel yol |
 | 11 | İptal ve iade | İade ödeneni aşamaz; çift iade yok | Tamam (29.11.2026); otomatik testler geçti. Proje sahibi elle denemeden devam edilmesini istedi. Kart iadesi yalnızca sahte sağlayıcıyla denendi |
-| 12 | Raporlar ve ayarlar | Elle hesaplanan toplamla birebir | Bekliyor |
+| 12 | Raporlar ve ayarlar | Elle hesaplanan toplamla birebir | Tamam (29.11.2026); proje sahibi onayladı. Toplamlar Mart 2020 deneme verisiyle elle hesaplanan değerlere birebir eşit |
 | 13 | Yayın hazırlığı | Uzman kontrolü tamam; kritik bulgu yok | Bekliyor |
 | 14 | Yayın | Geri yükleme testi; gerçek sipariş ve iade başarılı | Bekliyor |
 
@@ -58,6 +58,16 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 5. Kart siparişi karta, havale/EFT siparişi müşterinin verdiği IBAN'a, mağazada ödenen sipariş nakit, POS veya havaleyle iade edilir. IBAN iade bitince silinir; panelde maskeli görünür.
 6. Kapıya dönen (teslim edilemeyen) paket kendiliğinden iade kaydı açar.
 7. İade süresi 14 gün; iade kargosunu mağaza öder (kusurlu veya yanlış üründe her zaman); sipariş tamamen dönerse kargo ücreti de önerilir. Üçü de ayarlanabilir, mevzuata bağlı olduğu için hukukçu kesinleştirene kadar deneme değeridir.
+
+## Aşama 12 iş kararları (29.11.2026)
+
+1. Satış, onay tarihine yazılır; gün sınırı Türkiye saatidir. Sayılan sipariş: onay tarihi aralıkta olan ve şu an iptal edilmiş veya kapıdan dönmüş olmayan sipariş. Onaydan sonra iptal edilen ya da dönen siparişler ayrı satırda gösterilir, toplama girmez.
+2. Para iadesi, ödendiği güne yazılır. Sayılan siparişlerin ürün iadeleri net tutardan düşülür; iptal, kapıdan dönme ve fazla ödeme iadeleri ayrı satırda gösterilir, düşülmez (o siparişler zaten satışa girmedi veya fazla para satış değildi).
+3. KDV tablosu yalnızca satılan ürünleri oranına göre ayırır; KDV, oran başına toplam üzerinden yuvarlanır. Kargo, hediye paketi ve kapıda ödeme ücretleri ayrı gösterilir. Bilgi amaçlıdır, mali müşavirin yerini tutmaz.
+4. Kâr = KDV hariç ürün satışı − maliyet × adet; iade edilen adet düşülür. Maliyet, varyantın bugünkü maliyetidir (geçmiş maliyet saklanmıyor) ve KDV hariç girildiği varsayılır. Maliyeti olmayan ürünler kâra girmez, ayrıca sayılır. Yalnızca `costs.read` (SA, Admin).
+5. Raporlar her açılışta canlı hesaplanır; aralık en fazla 366 gün. Kişisel veri içermez. CSV olarak indirilebilir; her indirme işlem geçmişine yazılır.
+6. Admin temel ayarları değiştirir: resmî tatiller, mağaza adresi ve mağazada bekleme süresi. Geri kalan ayarlar yalnızca Super Admin'dedir.
+7. İşlem geçmişi tarih aralığı, yapan kişinin e-postası ve işlem türüyle süzülür.
 
 ## Proje sahibinin paralel işleri
 

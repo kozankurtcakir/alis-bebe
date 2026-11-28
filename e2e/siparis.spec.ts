@@ -609,7 +609,7 @@ test("ayarlar: yalnızca Super Admin, doğrulama ve işlem geçmişi", async ({
     );
     await page.reload();
     await expect(days).toHaveValue(value);
-    await expectInHistory(page, email, "settings");
+    await expectInHistory(page, email, "Ayar değişti");
   } finally {
     removeSuperAdmin(email);
   }
@@ -1949,4 +1949,117 @@ test("iade yarışları: para ve stok bir kez işlenir", async ({
     type: "yarış",
     description: [...outcomes].join(", "),
   });
+});
+
+// --- Raporlar ve ayar yetkileri ---------------------------------------------
+
+test("raporlar: satış görünür, CSV iner ve kaydedilir; roller sınırlı", async ({
+  browser,
+}) => {
+  test.slow();
+  const { page: admin, email } = await staff(browser, "admin");
+  // Bugün onaylanan sipariş.
+  await preparing(browser, session(email));
+
+  await admin.goto("/yonetim");
+  await admin.getByRole("link", { name: "Raporlar" }).click();
+  await expect(admin).toHaveTitle(/^Raporlar \|/);
+  await expect(admin.getByRole("heading", { name: /^Satış: / })).toBeVisible();
+  await expect(
+    region(admin, "Özet").getByText("Net", { exact: true }),
+  ).toBeVisible();
+  await accessible(admin);
+  await narrow(admin);
+
+  await admin.getByRole("link", { name: "Ürün", exact: true }).click();
+  await expect(admin.getByRole("heading", { name: /^Ürün: / })).toBeVisible();
+  await expect(
+    region(admin, "En çok satanlar").getByText(name).first(),
+  ).toBeVisible();
+  await accessible(admin);
+  await narrow(admin);
+
+  // CSV: Excel'in açtığı biçim; indirme işlem geçmişine yazılır.
+  const download = admin.waitForEvent("download");
+  await admin.getByRole("link", { name: "CSV indir" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(
+    /^urun-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/,
+  );
+  const text = readFileSync(await file.path(), "utf8");
+  expect(text.startsWith("﻿Aliş Bebe – Ürün raporu")).toBe(true);
+  expect(text).toContain(`${name};Mavi;3-6 Ay;`);
+  expect(text).not.toContain("@ornek.test");
+  expect(
+    sql(`select count(*) from public.audit_logs l join auth.users u on u.id = l.actor_id
+         where u.email = '${email}' and l.action = 'report.export'`),
+  ).toBe("1");
+
+  await admin.goto("/yonetim/islem-gecmisi");
+  await admin.getByLabel("Yapan kişinin e-postası").fill(email);
+  await admin.getByLabel("İşlem").selectOption("report.export");
+  await button(admin, "Süz").click();
+  await expect(main(admin).getByText(/^Ürün raporu · /)).toHaveCount(1);
+  await expect(
+    main(admin).getByRole("listitem").getByText("Rapor indirildi"),
+  ).toHaveCount(1);
+  await accessible(admin);
+  await narrow(admin);
+
+  await admin.goto(
+    "/yonetim/raporlar?rapor=sales&bas=2026-03-02&bit=2026-03-01",
+  );
+  await expect(alert(admin)).toHaveText("Başlangıç, bitişten sonra olamaz.");
+  expect(
+    (
+      await admin.request.get(
+        "/yonetim/raporlar/indir?rapor=sales&bas=2020-01-01&bit=2021-01-01",
+      )
+    ).status(),
+  ).toBe(400);
+
+  // Admin yalnızca temel ayarları görür; değiştirmeden kaydetmek bir şey yazmaz.
+  await admin.goto("/yonetim/ayarlar");
+  await expect(admin.getByLabel("Mağaza adresi")).toBeVisible();
+  await expect(admin.getByLabel(/^Kargo ücreti/)).toHaveCount(0);
+  await expect(admin.getByLabel("IBAN")).toHaveCount(0);
+  await accessible(admin);
+  await narrow(admin);
+  await button(admin, "Ayarları kaydet").click();
+  await expect(main(admin).getByRole("status")).toHaveText(
+    "Ayarlar kaydedildi.",
+  );
+
+  // Stok yöneticisi yalnızca stok raporunu görür ve indirir.
+  const { page: stockManager } = await staff(browser, "stock_manager");
+  await stockManager.goto("/yonetim/raporlar?rapor=sales");
+  await expect(
+    stockManager.getByRole("heading", { name: /^Stok: / }),
+  ).toBeVisible();
+  await expect(
+    stockManager
+      .getByRole("navigation", { name: "Rapor türü" })
+      .getByRole("link"),
+  ).toHaveText(["Stok"]);
+  for (const kind of ["sales", "profit"]) {
+    expect(
+      (
+        await stockManager.request.get(
+          `/yonetim/raporlar/indir?rapor=${kind}&bas=2026-01-01&bit=2026-01-31`,
+        )
+      ).status(),
+    ).toBe(404);
+  }
+  await stockManager.goto("/yonetim/ayarlar");
+  await expect(
+    stockManager.getByRole("heading", { name: "Sayfa bulunamadı" }),
+  ).toBeVisible();
+
+  // Müşteri hizmetleri raporlara giremez.
+  const { page: support } = await staff(browser, "customer_service");
+  await support.goto("/yonetim/raporlar");
+  await expect(
+    support.getByRole("heading", { name: "Sayfa bulunamadı" }),
+  ).toBeVisible();
+  await expect(support.getByRole("link", { name: "Raporlar" })).toHaveCount(0);
 });

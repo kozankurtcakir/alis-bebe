@@ -130,8 +130,8 @@ Bu tablolara kimse doğrudan yazamaz; `carriers` dışında kimse doğrudan okuy
 | `order_legal_acceptances` | `order_id`, `document_id`, `rendered_body`, `accepted_at` | 8; yalnızca ekleme. `ip` Aşama 13'te |
 | `consents` | `seq`, `user_id`, `kind`, `granted`, `source`, `at` | 7; yalnızca ekleme, son kayıt geçerli |
 | `outbox_jobs` | `kind`, `payload`, `status`, `attempts`, `run_after`, `dedupe_key` | 8; gizli kod kuyrukta durmaz, gönderilirken üretilir |
-| `notifications` | `user_id?`, `kind`, `data`, `read_at?` | Kurulmadı; gerekirse Aşama 12 |
-| `settings` | `key`, `value jsonb`, `updated_by?` | 8'de sipariş ayarlarıyla kuruldu; yalnızca Super Admin, her değişiklik işlem geçmişinde |
+| `notifications` | `user_id?`, `kind`, `data`, `read_at?` | Kurulmadı; ilk sürümde panel kartları yeterli (Aşama 12 kararı) |
+| `settings` | `key`, `value jsonb`, `updated_by?` | 8'de sipariş ayarlarıyla kuruldu. Super Admin hepsini, Admin (`settings.basic`) yalnızca `holidays`, `pickup_address`, `pickup_days` ayarlarını okur ve değiştirir; her değişiklik işlem geçmişinde |
 
 ## Dosya depolama
 
