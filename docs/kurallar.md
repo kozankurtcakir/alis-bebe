@@ -98,11 +98,11 @@ Satırlar her zaman `variant_id` sırasıyla kilitlenir. Rezervasyon süresi (ay
 - Kart bilgisi yalnızca sağlayıcının sayfasına girilir. İmzasız bildirim veritabanına ulaşmaz ve saklanmaz.
 - Açık kart denemesi varken yenisi açılmaz; sipariş başına en fazla 10 deneme.
 - Tutarı veya para birimi farklı kart ödemesi `review` olur; süre bitiminde iptal edilmez, personel karar verir.
-- Aynı siparişe ikinci kez gelen para kendiliğinden iade edilmez; panelde uyarı çıkar (`refund_due`), iade Aşama 11'de.
+- Aynı siparişe ikinci kez gelen para kendiliğinden iade edilmez; panelde uyarı çıkar (`refund_due`); fazlası personelce para iadesiyle geri verilir.
 - Rezervasyon bittikten sonra ödeme gelirse stok yeniden ayrılır; yoksa iade başlatılır ve uyarı verilir.
 - Dekont kanıt değildir; paranın hesapta görülmesi gerekir. Eksik/fazla EFT incelemeye düşer.
 - EFT'de bir kişi eşleştirip onaylayabilir; iki ayrı kişi şartı ayarla açılır. Yalnızca onaylanan havaleler toplanır.
-- Parası bankada görülen sipariş süre bitiminde iptal olmaz. Ödenmiş veya parası görülmüş sipariş iptal edilirse `refund_pending` olur; iadenin kendisi Aşama 11'dedir.
+- Parası bankada görülen sipariş süre bitiminde iptal olmaz. Ödenmiş veya parası görülmüş sipariş iptal edilirse `refund_pending` olur; para iadesi personelce istenir ve onaylanır.
 - Aynı telefon, e-posta veya üyelikle en fazla 3 ödenmemiş sipariş (ayarlanabilir).
 - Mağazada tahsilat `ready_for_pickup` durumunda yazılır; yazılmadan teslim edilmez. `pickup_days` dolunca panelde uyarı çıkar, sistem kendiliğinden iptal etmez.
 - Kapıda teslim, tahsilat sayılmaz; firma ödemesi `cod_settlements` ile eşleştirilir.
@@ -125,7 +125,7 @@ Para iadesi önce `pending` yazılır, sonra sağlayıcıya gönderilir. Cevap g
 - Sipariş başına iptal edilmemiş tek gönderi olur; yinelenen istek aynı gönderiyi döndürür. Bölünmüş gönderi ilk sürümde yok.
 - "Kargoya verildi" için firma ve takip numarası zorunludur. Numara kargodayken düzeltilebilir; eski ve yeni değer geçmişte kalır. Aynı firmada aynı numara iptal edilmemiş iki gönderide kullanılamaz.
 - Sipariş iptal edilirse yola çıkmamış gönderi de iptal olur; yola çıkan sipariş iptal edilemez.
-- Geri dönen ürün kendiliğinden stoğa girmez; kontrolü Aşama 11'dedir. Kapıda ödemede dönen siparişten para beklenmez; önceden ödenmişse para kaydı durur.
+- Geri dönen ürün kendiliğinden stoğa girmez; dönen paket iade kaydı açar, depo kontrol edince satılabilir ürün stoğa döner. Kapıda ödemede dönen siparişten para beklenmez; önceden ödenmişse para kaydı durur.
 - Kapıda ödemede teslimle birlikte firmadan beklenen tutar yazılır. Gelen parayı yalnızca `cod.reconcile` izni olan yazar; kayıt silinmez, eksi tutarla düzeltilir. Eksik veya fazla para panelde uyarıda kalır.
 - Firmaları `settings.basic` izni olan ekler ve kapatır; firma silinmez. Takip adresi `https://` ile başlar ve `{no}` içerir.
 - Müşteri, paket yola çıkınca firma, takip numarası ve bağlantıyı görür; "Kargoya verildi" e-postasında da yazar.

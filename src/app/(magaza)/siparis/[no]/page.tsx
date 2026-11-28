@@ -14,6 +14,7 @@ import {
 } from "@/modules/orders/labels";
 import { Fact, ItemList, TestNotice, Totals } from "@/modules/orders/parts";
 import { getCheckoutOptions, getOrder } from "@/modules/orders/queries";
+import { CustomerReturnSections } from "@/modules/returns/customer";
 import { shipmentStatuses } from "@/modules/shipping/labels";
 
 export const instant = false;
@@ -65,7 +66,8 @@ export default async function OrderPage({
           label="Ödeme"
           value={
             // Firmanın parayı bize yatırması müşteriyi ilgilendirmez.
-            order.payment_method === "cod" && order.order_status === "delivered"
+            order.payment_status.startsWith("cod_") &&
+            order.order_status === "delivered"
               ? paymentMethods.cod
               : `${paymentMethods[order.payment_method]} · ${paymentStatuses[order.payment_status]}`
           }
@@ -184,6 +186,8 @@ export default async function OrderPage({
           <p>Son teslim alma: {formatDate(order.pickup.until)}</p>
         )}
       </section>
+
+      <CustomerReturnSections order={order} />
 
       {order.can_cancel && (
         <PanelForm

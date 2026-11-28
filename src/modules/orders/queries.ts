@@ -4,6 +4,8 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase";
 import { activeProvider } from "@/modules/payments/service";
 import { codStatuses, shipmentStatuses } from "@/modules/shipping/labels";
+import { customerReturns } from "@/modules/returns/schema";
+import { ORDER_NO } from "./order-no";
 import type { OrderStatus } from "./labels";
 import {
   attemptStatuses,
@@ -99,7 +101,7 @@ export async function getCheckoutOptions() {
   return { ...options, card: options.card && activeProvider() !== null };
 }
 
-export const ORDER_NO = /^AB[2-9A-HJ-NP-Z]{10}$/;
+export { ORDER_NO };
 export const ORDER_COOKIE = "siparis_kod";
 
 /** Misafirin bu siparişe ait kodu; çerez yalnızca siparişin sayfasına gönderilir. */
@@ -124,6 +126,7 @@ const orderSchema = z.object({
     .object({ ...tracking, status: keys(shipmentStatuses) })
     .nullable(),
   items: z.array(item),
+  ...customerReturns,
 });
 
 /** Kişinin göremeyeceği sipariş ile olmayan sipariş ayırt edilmez. */
@@ -158,7 +161,7 @@ const rowSchema = z.object({
 });
 
 export async function listOrders(filter: {
-  status: OrderStatus | "refund" | "cod" | "";
+  status: OrderStatus | "refund" | "cod" | "cancel_request" | "";
   query: string;
   page: number;
 }) {
@@ -319,6 +322,9 @@ const settingsRow = z.object({
   pickup_pay: flag,
   pickup_days: num,
   pickup_address: z.string(),
+  return_days: num,
+  return_store_pays: flag,
+  refund_shipping: flag,
   max_unpaid: num,
   link_days: num,
 }) satisfies z.ZodType<Settings>;

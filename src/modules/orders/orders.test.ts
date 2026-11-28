@@ -214,6 +214,8 @@ describe("settingsSchema", () => {
     link_days: "90",
     pickup_enabled: "on",
     card_minutes: "30",
+    return_days: "14",
+    refund_shipping: "on",
   };
 
   it("formu veritabanı değerlerine çevirir", () => {
@@ -227,6 +229,9 @@ describe("settingsSchema", () => {
       bank_holder: "Deneme",
       bank_iban: "TR330006100519786457841326",
       holidays: ["2026-10-29", "2027-01-01"],
+      return_days: 14,
+      return_store_pays: false,
+      refund_shipping: true,
       pickup_enabled: true,
       cod_enabled: false,
       card_enabled: false,

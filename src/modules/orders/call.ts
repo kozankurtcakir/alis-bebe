@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { dbErrorMessage } from "@/lib/db-error";
 import { createClient } from "@/lib/supabase";
-import { checkPayments } from "@/modules/payments/service";
+import { checkPayments, checkRefunds } from "@/modules/payments/service";
 import { sendPendingEmails } from "./mail";
 
 /** Sipariş işlemi. Yetkiye, tutara ve durum geçişine veritabanı karar verir. */
@@ -15,6 +15,7 @@ export async function call(fn: string, args: Record<string, unknown>) {
   if (error) return { data: null, error: dbErrorMessage(error) };
   after(async () => {
     await checkPayments();
+    await checkRefunds();
     await sendPendingEmails();
   });
   return { data: data as unknown, error: null };

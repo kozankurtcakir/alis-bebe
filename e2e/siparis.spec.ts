@@ -1469,3 +1469,484 @@ test("kargoya verme ile iptal yarışı: yalnızca biri geçerli olur", async ({
     description: [...outcomes].join(", "),
   });
 });
+
+// --- İptal, iade ve para iadesi ----------------------------------------------
+
+/** Kapıda ödemeli siparişi teslim edilmiş hâle getirir. */
+async function delivered(
+  browser: Browser,
+  as: (query: string) => Promise<string>,
+) {
+  const o = await preparing(browser, as);
+  const out = await as(`select public.create_shipment('${o.id}')`);
+  const shipment = out.trim().split("\n").at(-1);
+  for (const step of [
+    `update_shipment('${shipment}', (select id from public.carriers where name = '${carrier}'), 'TS${o.no}')`,
+    `advance_shipment('${shipment}', 'handed_over')`,
+    `advance_shipment('${shipment}', 'delivered')`,
+  ]) {
+    expect(await as(`select public.${step}`)).not.toContain("HATA");
+  }
+  o.page.on("dialog", (d) => d.accept());
+  await o.page.goto(`/siparis/${o.no}`);
+  return o;
+}
+
+const region = (page: Page, label: string) =>
+  page.getByRole("region", { name: label });
+const requestId = (no: string) =>
+  sql(`select q.id from public.return_requests q join public.orders o on o.id = q.order_id
+       where o.order_no = '${no}' order by q.created_at desc limit 1`);
+
+async function mailTo(page: Page, email: string) {
+  const found = await page.request.get(`${MAIL}/search`, {
+    params: { query: `to:"${email}"` },
+  });
+  const texts: string[] = [];
+  for (const { ID } of (await found.json()).messages) {
+    const message = await page.request.get(`${MAIL}/message/${ID}`);
+    texts.push((await message.json()).Text);
+  }
+  return texts.join("\n");
+}
+
+test("iade: talep, kod, kontrol, IBAN ve para iadesi", async ({ browser }) => {
+  test.slow();
+  const { page: admin, email } = await staff(browser, "admin");
+  const o = await delivered(browser, session(email));
+  const errors: string[] = [];
+  o.page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  o.page.on("pageerror", (e) => errors.push(e.message));
+
+  // Müşteri iade açar.
+  const mine = region(o.page, "İade ve değişim");
+  await mine.getByText("Ürün iade et").click();
+  await accessible(o.page);
+  await narrow(o.page);
+  const form = mine.locator("details", { hasText: "Ürün iade et" });
+  await form.getByLabel("Neden").selectOption("Beden uymadı");
+  await form.getByRole("button", { name: "İade talebi aç" }).click();
+  await expect(alert(o.page)).toContainText("En az bir ürünün adedini seçin.");
+  await form.getByLabel(/^Adet/).selectOption("1");
+  await form.getByRole("button", { name: "İade talebi aç" }).click();
+  await fact(o.page, "Karar bekliyor");
+  await accessible(o.page);
+  await narrow(o.page);
+  await expect(mine.getByText(/^IA/)).toHaveCount(0);
+  await o.page.getByLabel("Hesap sahibi").fill("Deneme Kişi");
+  await o.page.getByLabel("IBAN").fill("TR33 0006 1005 1978 6457 8413 27");
+  await button(o.page, "Hesabı kaydet").click();
+  await expect(alert(o.page)).toContainText("IBAN");
+  await o.page.getByLabel("IBAN").fill("TR33 0006 1005 1978 6457 8413 26");
+  await button(o.page, "Hesabı kaydet").click();
+  await expect(o.page.getByText("TR** **** 1326")).toBeVisible();
+
+  // Müşteri hizmetleri görür, karar veremez; sipariş sorumlusu onaylar.
+  const { page: cs } = await staff(browser, "customer_service");
+  await cs.goto(`/yonetim/iadeler/${requestId(o.no)}`);
+  await fact(cs, "Karar bekliyor");
+  await expect(cs.getByRole("button", { name: /Talebi/ })).toHaveCount(0);
+  const { page: om } = await staff(browser, "order_manager");
+  await openInPanel(om, o.no);
+  await accessible(om);
+  await narrow(om);
+  await region(om, "İade ve değişim")
+    .getByRole("link", { name: /^IA/ })
+    .click();
+  // Sayfa yenilenmeden geçildiği için yeni başlık biraz sonra gelir.
+  await expect(om).toHaveTitle(/^İade \|/);
+  await accessible(om);
+  await narrow(om);
+  await button(om, "Talebi onayla").click();
+  await fact(om, "Onaylandı, ürün bekleniyor");
+  await o.page.reload();
+  const code = sql(
+    `select code from public.return_requests where id = '${requestId(o.no)}'`,
+  );
+  await fact(o.page, code);
+  await expect.poll(() => mailTo(o.page, o.email)).toContain(code);
+
+  // Depo müşteri bilgisi görmeden teslim alır ve kontrol eder.
+  const { page: sm } = await staff(browser, "stock_manager");
+  await sm.goto("/yonetim");
+  await sm.getByRole("link", { name: "İadeler" }).click();
+  await expect(sm).toHaveTitle(/^İadeler \|/);
+  await accessible(sm);
+  await narrow(sm);
+  await sm.getByLabel("İade kodu veya sipariş no").fill(code);
+  await button(sm, "Ara").click();
+  await sm.getByRole("link", { name: code }).click();
+  await expect(sm.getByRole("link", { name: /Siparişi aç/ })).toHaveCount(0);
+  await expect(main(sm)).not.toContainText(o.email);
+  const before = stock("3-6A");
+  await button(sm, "Paketi teslim aldım").click();
+  await sm.getByLabel(/^Satılabilir/).fill("2");
+  await accessible(sm);
+  await narrow(sm);
+  await button(sm, "Kontrolü kaydet").click();
+  await expect(alert(sm)).toContainText("iade adedine eşit olmalı");
+  await sm.getByLabel(/^Satılabilir/).fill("1");
+  await button(sm, "Kontrolü kaydet").click();
+  await expect(sm.getByText("Bu talepte bekleyen işlem yok.")).toBeVisible();
+  expect(before).not.toBe("");
+  expect(
+    sql(
+      `select string_agg(reason || delta, ',' order by seq) from public.stock_movements where order_id = '${o.id}'`,
+    ),
+  ).toBe("sale-1,return1");
+
+  // Sipariş sorumlusu ister, onaylayamaz; tutar ürünleri ve kargoyu aşamaz.
+  await openInPanel(om, o.no);
+  const money = region(om, "Para iadesi");
+  await expect(money.getByText(/henüz yatırmadı/)).toBeVisible();
+  const amount = money.getByLabel(/^İade tutarı/);
+  await expect(amount).toHaveValue("300,00");
+  await amount.fill("315,01");
+  await button(om, /^Para iadesi iste/).click();
+  await expect(alert(om)).toContainText("aşamaz");
+  await amount.fill("300,00");
+  await button(om, /^Para iadesi iste/).click();
+  await expect(money.getByText(/Onay bekliyor/)).toBeVisible();
+  await expect(button(om, /^Para iadesini onayla/)).toHaveCount(0);
+  await accessible(om);
+  await narrow(om);
+
+  await admin.goto("/yonetim/siparisler?durum=refund");
+  await openInPanel(admin, o.no);
+  await button(admin, /^Para iadesini onayla/).click();
+  await expect(admin.getByText("TR33 0006")).toHaveCount(0);
+  await button(admin, /^IBAN'ı göster/).click();
+  await expect(
+    admin.getByText("TR33 0006 1005 1978 6457 8413 26"),
+  ).toBeVisible();
+  await accessible(admin);
+  await narrow(admin);
+  await admin.getByLabel("Banka işlem numarası").first().fill(`IADE-${o.no}`);
+  await button(admin, /^Para gönderildi/).click();
+  await expect(
+    region(admin, "Para iadesi").getByText(/· Ödendi/),
+  ).toBeVisible();
+  expect(
+    sql(
+      `select count(*) from public.refund_accounts where order_id = '${o.id}'`,
+    ),
+  ).toBe("0");
+  await o.page.reload();
+  await expect(
+    region(o.page, "Para iadesi").getByText(/₺300,00.*ödendi/),
+  ).toBeVisible();
+  await expect(o.page.getByText("1326")).toHaveCount(0);
+  await expect.poll(() => mailTo(o.page, o.email)).toContain("iadeniz yapıldı");
+  expect(errors).toEqual([]);
+});
+
+test("iptal talebi: red, yola çıkınca kapanma ve onay", async ({ browser }) => {
+  test.slow();
+  const { page: admin, email } = await staff(browser, "admin");
+  const as = session(email);
+  const o = await preparing(browser, as);
+  o.page.on("dialog", (d) => d.accept());
+  await o.page.goto(`/siparis/${o.no}`);
+  await o.page.getByLabel("Neden").fill("Vazgeçtim");
+  await button(o.page, "İptal talebi gönder").click();
+  await expect(o.page.getByText("İptal talebiniz inceleniyor.")).toBeVisible();
+  await accessible(o.page);
+  await narrow(o.page);
+
+  await admin.goto(`/yonetim/siparisler?durum=cancel_request&ara=${o.no}`);
+  await admin.getByRole("link", { name: o.no }).click();
+  const section = region(admin, "İptal talebi");
+  await expect(section.getByText("Vazgeçtim")).toBeVisible();
+  await accessible(admin);
+  await narrow(admin);
+  await section.getByLabel("Red nedeni").fill("Paket hazırlandı");
+  await section.getByRole("button", { name: "İptali reddet" }).click();
+  await expect(section.getByText("Kabul edilmedi")).toBeVisible();
+  await o.page.reload();
+  await expect(o.page.getByText(/Neden: Paket hazırlandı/)).toBeVisible();
+  await expect
+    .poll(() => mailTo(o.page, o.email))
+    .toContain("İptal talebiniz kabul edilmedi");
+
+  // Yeniden ister; paket çıkınca talep kapanır.
+  await o.page.getByLabel("Neden").fill("Yine vazgeçtim");
+  await button(o.page, "İptal talebi gönder").click();
+  await expect(o.page.getByText("İptal talebiniz inceleniyor.")).toBeVisible();
+  await openInPanel(admin, o.no);
+  await ship(admin, `IT${o.no}`);
+  await o.page.reload();
+  await expect(o.page.getByText(/talebiniz kapandı/)).toBeVisible();
+  await expect(button(o.page, "İptal talebi gönder")).toHaveCount(0);
+
+  const other = await preparing(browser, as);
+  other.page.on("dialog", (d) => d.accept());
+  await other.page.goto(`/siparis/${other.no}`);
+  await other.page.getByLabel("Neden").fill("İstemiyorum");
+  await button(other.page, "İptal talebi gönder").click();
+  await expect(
+    other.page.getByText("İptal talebiniz inceleniyor."),
+  ).toBeVisible();
+  await openInPanel(admin, other.no);
+  await button(admin, "İptali onayla").click();
+  await expect(admin.getByText("Müşteri iptal etti")).toBeVisible();
+  expect(status(other.no)).toBe("cancelled/cancelled");
+});
+
+test("değişim: yeni beden ayrılır, eski ürün gelince gönderilir", async ({
+  browser,
+}) => {
+  test.slow();
+  const { page: admin, email } = await staff(browser, "admin");
+  const o = await delivered(browser, session(email));
+  const form = region(o.page, "İade ve değişim").locator("details", {
+    hasText: "Beden veya renk değiştir",
+  });
+  await form.getByText("Beden veya renk değiştir").click();
+  await form.getByLabel(/^Adet/).selectOption("1");
+  await form.getByLabel("Neden").selectOption("Beden uymadı");
+  await form.getByRole("button", { name: "Değişim talebi aç" }).click();
+  await expect(alert(o.page)).toContainText("Yeni beden veya rengi seçin.");
+  // Farklı fiyatlı beden seçenek değildir.
+  const choice = form.getByLabel(/^Yeni seçim/);
+  await expect(choice).not.toContainText("6-9");
+  await choice.selectOption({ label: "Mavi · 0-3 Ay" });
+  await form.getByRole("button", { name: "Değişim talebi aç" }).click();
+  await fact(o.page, "Karar bekliyor");
+  await accessible(o.page);
+
+  await admin.goto(`/yonetim/iadeler/${requestId(o.no)}`);
+  await button(admin, "Talebi onayla").click();
+  await button(admin, "Paketi teslim aldım").click();
+  await expect(admin.getByLabel(/^Yeni ürün gönderilecek/)).toBeChecked();
+  await accessible(admin);
+  await narrow(admin);
+  await button(admin, "Kontrolü kaydet").click();
+  await fact(admin, "Yeni ürün gönderilecek");
+  expect(
+    sql(
+      `select string_agg(reason || delta, ',' order by seq) from public.stock_movements where order_id = '${o.id}'`,
+    ),
+  ).toBe("sale-1,return1,sale-1");
+  await button(admin, "Değişim gönderisi oluştur").click();
+  await admin.getByLabel("Kargo firması").selectOption(carrier);
+  await admin.getByLabel("Takip numarası").fill(`DG${o.no}`);
+  await button(admin, "Takip bilgisini kaydet").click();
+  await button(admin, "Kargoya verildi").click();
+  await accessible(admin);
+  await narrow(admin);
+  const label = await separate(browser);
+  await label.context().addCookies(await admin.context().cookies());
+  await label.goto(
+    `/yonetim/siparisler/${o.id}/etiket?iade=${requestId(o.no)}`,
+  );
+  await expect(label.getByText(`${o.no}-2`)).toBeVisible();
+  await expect(label.getByText(/Kapıda ödeme/)).toHaveCount(0);
+  await o.page.reload();
+  await fact(o.page, `DG${o.no}`);
+  await fact(o.page, `TS${o.no}`);
+  await expect.poll(() => mailTo(o.page, o.email)).toContain(`DG${o.no}`);
+  await button(admin, "Teslim edildi").click();
+  await fact(admin, "Değişim tamamlandı");
+  expect(status(o.no)).toBe("delivered/cod_due");
+});
+
+test("kart iadesi: kaybolan cevap sorgulanır, red yeniden istenebilir", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  const { no } = await guestCard(page);
+  await button(page, "Ödemeyi onayla").click();
+  await fact(page, "Onay bekliyor");
+  page.on("dialog", (d) => d.accept());
+  await button(page, "Siparişi iptal et").click();
+  await fact(page, "İade bekliyor");
+
+  const { page: admin } = await staff(browser, "admin");
+  await openInPanel(admin, no);
+  const money = region(admin, "Para iadesi");
+  const row = (amount: string) =>
+    money.getByRole("listitem", { name: `Para iadesi ₺${amount}` });
+  const ask = async (amount: string) => {
+    await money.getByLabel(/^İade tutarı/).fill(amount);
+    await button(admin, /^Para iadesi iste/).click();
+    await expect(row(amount)).toContainText("Onay bekliyor");
+    await row(amount)
+      .getByRole("button", { name: /^Para iadesini onayla/ })
+      .click();
+  };
+  // Cevap kayboldu: para gitmiş olabilir; yeniden gönderilmez, sorulur.
+  await ask("100,13");
+  await expect(row("100,13")).toContainText("İşlemde");
+  await row("100,13")
+    .getByRole("button", { name: /^Kart iadesini sorgula/ })
+    .click();
+  await expect(row("100,13")).toContainText("Ödendi");
+  // Red kesindir; tutar yeniden iade edilebilir olur.
+  await ask("50,14");
+  await expect(row("50,14")).toContainText("Başarısız");
+  await expect(
+    money.locator("dd").filter({ hasText: "₺199,87" }),
+  ).toBeVisible();
+  // İstek hiç ulaşmadı: hemen yeniden gönderilmez, işlemde kalır ve tutarı tutar.
+  await ask("10,15");
+  await expect(row("10,15")).toContainText("İşlemde");
+  await row("10,15")
+    .getByRole("button", { name: /^Kart iadesini sorgula/ })
+    .click();
+  await expect(row("10,15").getByRole("status")).toContainText(
+    "kesin cevap gelmedi",
+  );
+  await expect(
+    money.locator("dd").filter({ hasText: "₺189,72" }),
+  ).toBeVisible();
+  await accessible(admin);
+  await narrow(admin);
+  await ask("189,72");
+  await expect(row("189,72")).toContainText("Ödendi");
+  await expect(button(admin, /^Para iadesi iste/)).toHaveCount(0);
+  expect(status(no)).toBe("cancelled/refund_pending");
+  expect(
+    sql(`select string_agg(f.amount || f.status, ',' order by f.created_at) from public.refunds f
+         join public.orders o on o.id = f.order_id where o.order_no = '${no}'`),
+  ).toBe("10013done,5014failed,1015processing,18972done");
+  await page.reload();
+  await expect(
+    region(page, "Para iadesi").getByText(/₺100,13.*ödendi/),
+  ).toBeVisible();
+});
+
+test("iade yarışları: para ve stok bir kez işlenir", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "masaustu");
+  test.slow();
+  const { email } = await staff(browser, "admin");
+  const as = session(email);
+  const o = await delivered(browser, as);
+  const item = sql(
+    `select id from public.order_items where order_id = '${o.id}'`,
+  );
+  const body = JSON.stringify({
+    kind: "return",
+    reason: "size",
+    note: null,
+    items: [{ item, variant: sql(`select ${variant("3-6A")}`), quantity: 1 }],
+  });
+  const many = (n: number, query: (i: number) => string) =>
+    Promise.all(Array.from({ length: n }, (_, i) => as(query(i))));
+  const good = (out: string[]) => out.filter((r) => !r.startsWith("HATA"));
+
+  const opened = await many(
+    20,
+    () => `select public.open_return('${o.id}', '${body}')`,
+  );
+  expect(good(opened)).toHaveLength(1);
+  const id = requestId(o.no);
+  expect(
+    good(await many(10, () => `select public.decide_return('${id}', true)`)),
+  ).toHaveLength(10);
+  expect(
+    good(await many(10, () => `select public.receive_return('${id}')`)),
+  ).toHaveLength(10);
+  const checked = JSON.stringify([
+    {
+      item,
+      variant: sql(`select ${variant("3-6A")}`),
+      sellable: 1,
+      damaged: 0,
+      disputed: 0,
+    },
+  ]);
+  expect(
+    good(
+      await many(
+        20,
+        () => `select public.inspect_return('${id}', '${checked}', false)`,
+      ),
+    ),
+  ).toHaveLength(1);
+  expect(
+    sql(
+      `select string_agg(reason || delta, ',' order by seq) from public.stock_movements where order_id = '${o.id}'`,
+    ),
+  ).toBe("sale-1,return1");
+
+  // Aynı iade isteği 50 kez, sonra birlikte ödeneni aşan farklı istekler.
+  const key = randomUUID();
+  const ask = (amount: number, k: string) =>
+    `select public.request_refund('${o.id}', ${amount}, 'bank', '${id}', null, '${k}')`;
+  const same = await many(50, () => ask(10000, key));
+  expect(good(same)).toHaveLength(50);
+  expect(new Set(same.map((r) => r.trim().split("\n").at(-1))).size).toBe(1);
+  const different = await many(20, () => ask(9000, randomUUID()));
+  expect(good(different)).toHaveLength(2);
+  expect(
+    sql(
+      `select sum(amount) <= 31500 and count(*) = 3 from public.refunds where order_id = '${o.id}'`,
+    ),
+  ).toBe("t");
+
+  await as(
+    `select public.set_refund_account('${o.id}', 'Deneme', 'TR330006100519786457841326')`,
+  );
+  const refund = same[0].trim().split("\n").at(-1);
+  expect(
+    good(await many(20, () => `select public.approve_refund('${refund}')`)),
+  ).toHaveLength(20);
+  // Aynı paranın farklı numaralarla iki kez gönderildiği yazılamaz.
+  const sent = await many(
+    20,
+    (i) =>
+      `select public.record_manual_refund('${refund}', true, '${o.no}-${i}')`,
+  );
+  expect(good(sent)).toHaveLength(1);
+  expect(
+    sql(
+      `select string_agg(to_status, ',' order by seq) from public.refund_events where refund_id = '${refund}'`,
+    ),
+  ).toBe("requested,processing,done");
+  expect(
+    sql(
+      `select count(*) from public.outbox_jobs where kind = 'refund_done' and payload ->> 'refund_id' = '${refund}'`,
+    ),
+  ).toBe("1");
+
+  // İptal onayı ile kargoya verme yarışı.
+  const outcomes = new Set<string>();
+  for (let n = 0; n < 4; n++) {
+    const p = await preparing(browser, as);
+    const out = await as(`select public.create_shipment('${p.id}')`);
+    const shipment = out.trim().split("\n").at(-1);
+    await as(
+      `select public.update_shipment('${shipment}', (select id from public.carriers where name = '${carrier}'), 'IY${p.no}')`,
+    );
+    p.page.on("dialog", (d) => d.accept());
+    await p.page.goto(`/siparis/${p.no}`);
+    await p.page.getByLabel("Neden").fill("Yarış");
+    await button(p.page, "İptal talebi gönder").click();
+    await expect(
+      p.page.getByText("İptal talebiniz inceleniyor."),
+    ).toBeVisible();
+    const request = sql(
+      `select id from public.cancellation_requests where order_id = '${p.id}'`,
+    );
+    const both = await Promise.all([
+      as(`select public.advance_shipment('${shipment}', 'handed_over')`),
+      as(`select public.decide_cancellation('${request}', true)`),
+    ]);
+    expect(good(both)).toHaveLength(1);
+    const end =
+      sql(`select o.order_status || ':' || s.status || ':' || c.status from public.orders o
+      join public.shipments s on s.order_id = o.id join public.cancellation_requests c on c.order_id = o.id where o.id = '${p.id}'`);
+    expect([
+      "shipped:handed_over:closed",
+      "cancelled:cancelled:approved",
+    ]).toContain(end);
+    outcomes.add(end);
+  }
+  info.annotations.push({
+    type: "yarış",
+    description: [...outcomes].join(", "),
+  });
+});

@@ -3,7 +3,14 @@ import { formatPrice } from "@/lib/money";
 
 export const jobSchema = z.object({
   id: z.string(),
-  kind: z.enum(["order_placed", "order_status"]),
+  kind: z.enum([
+    "order_placed",
+    "order_status",
+    "cancel_rejected",
+    "return_status",
+    "refund_done",
+    "refund_account",
+  ]),
   status: z.string().nullable(),
   email: z.string(),
   name: z.string(),
@@ -19,7 +26,18 @@ export const jobSchema = z.object({
       url: z.string().nullable(),
     })
     .nullable(),
+  return: z
+    .object({
+      code: z.string(),
+      kind: z.string(),
+      store_pays: z.boolean().nullable(),
+      note: z.string().nullable(),
+    })
+    .nullish(),
+  cancel_note: z.string().nullish(),
+  refund: z.object({ amount: z.number(), method: z.string() }).nullish(),
 });
+type Job = z.infer<typeof jobSchema>;
 
 const statusTexts: Record<string, string> = {
   awaiting_approval: "Ödemeniz alındı. Siparişiniz onay bekliyor.",
@@ -50,12 +68,57 @@ const trackingText = (s: {
     ...(s.url ? [`Kargonuzu izleyin: ${s.url}`] : []),
   ].join("\n");
 
+function returnText(job: Job) {
+  const r = job.return;
+  if (!r) return null;
+  const name = r.kind === "exchange" ? "Değişim" : "İade";
+  const reason = r.note ? ` Neden: ${r.note}` : "";
+  const texts: Record<string, string> = {
+    open: `${name} talebinizi aldık. İnceleyip size haber vereceğiz.`,
+    approved: [
+      `${name} talebiniz onaylandı. İade kodunuz: ${r.code}`,
+      "Kodu paketin üstüne yazın; paketi bize gönderin veya mağazaya getirin.",
+      `İade kargosunun ücreti ${r.store_pays ? "mağazamıza" : "size"} aittir.`,
+    ].join("\n"),
+    rejected: `${name} talebiniz kabul edilmedi.${reason}`,
+    cancelled: `${name} talebiniz kapatıldı.`,
+    received: "Gönderdiğiniz paket mağazamıza ulaştı. Ürünü kontrol ediyoruz.",
+    inspected:
+      "Ürünün kontrolü bitti. Para iadenizin durumunu sipariş sayfanızda görebilirsiniz.",
+    sending: "Ürünün kontrolü bitti. Yeni ürününüzü hazırlıyoruz.",
+    shipped: "Değişim ürününüz kargoya verildi.",
+    done: "Değişiminiz tamamlandı.",
+  };
+  return texts[job.status ?? ""] ?? null;
+}
+
+function bodyText(job: Job) {
+  switch (job.kind) {
+    case "order_placed":
+      return placedTexts[job.payment_method];
+    case "cancel_rejected":
+      return `İptal talebiniz kabul edilmedi.${job.cancel_note ? ` Neden: ${job.cancel_note}` : ""}`;
+    case "refund_account":
+      return "Para iadeniz için banka hesabı kaydedildi. Bunu siz yapmadıysanız hemen bize ulaşın.";
+    case "return_status":
+      return returnText(job);
+    case "refund_done":
+      return (
+        job.refund &&
+        `${formatPrice(job.refund.amount)} iadeniz yapıldı.${
+          job.refund.method === "card"
+            ? " Kartınıza yansıma süresi bankanıza bağlıdır."
+            : ""
+        }`
+      );
+    default:
+      return statusTexts[job.status ?? ""];
+  }
+}
+
 /** İleti metni. Haber verilmeyen durumda null. */
-export function composeMail(job: z.infer<typeof jobSchema>, siteUrl: string) {
-  const text =
-    job.kind === "order_placed"
-      ? placedTexts[job.payment_method]
-      : statusTexts[job.status ?? ""];
+export function composeMail(job: Job, siteUrl: string) {
+  const text = bodyText(job);
   if (!text) return null;
 
   const link = new URL(`/siparis/${job.order_no}`, siteUrl);

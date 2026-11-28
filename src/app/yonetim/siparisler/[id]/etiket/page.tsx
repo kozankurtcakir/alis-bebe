@@ -4,6 +4,7 @@ import { formatPrice } from "@/lib/money";
 import { formatPhone } from "@/modules/account/validation";
 import { requirePermission } from "@/modules/auth/access";
 import { getOrderDetail } from "@/modules/orders/queries";
+import { getReturn } from "@/modules/returns/queries";
 import { PrintButton } from "@/modules/shipping/print-button";
 
 export const metadata: Metadata = { title: "Kargo etiketi" };
@@ -11,12 +12,21 @@ export const metadata: Metadata = { title: "Kargo etiketi" };
 /** Firma bağlantısı kurulana kadar paketin üstüne yapıştırılan A6 adres etiketi. */
 export default async function LabelPage({
   params,
+  searchParams,
 }: PageProps<"/yonetim/siparisler/[id]/etiket">) {
   await requirePermission("shipping.write");
   const { id } = await params;
   const o = await getOrderDetail(id);
   const to = o?.addresses.delivery;
-  if (!o?.shipment || !to) notFound();
+  // Değişim gönderisinin etiketi; kapıda ödeme ikinci kez istenmez.
+  const { iade } = await searchParams;
+  const exchange = iade ? await getReturn(String(iade)) : null;
+  const shipment = iade
+    ? exchange?.order_id === o?.id
+      ? exchange?.shipment
+      : null
+    : o?.shipment;
+  if (!o || !shipment || !to) notFound();
 
   return (
     <div className="space-y-4">
@@ -40,18 +50,18 @@ export default async function LabelPage({
             {to.district} / {to.city} {to.postal_code}
           </p>
         </div>
-        {o.payment_method === "cod" && (
+        {o.payment_method === "cod" && !iade && (
           <p className="border-2 border-black p-2 text-lg font-bold">
             Kapıda ödeme: {formatPrice(o.total)}
           </p>
         )}
         <div className="border-t-2 border-black pt-2">
           <p>
-            Gönderi: <strong>{o.shipment.our_ref}</strong>
+            Gönderi: <strong>{shipment.our_ref}</strong>
           </p>
-          {o.shipment.tracking_no && (
+          {shipment.tracking_no && (
             <p>
-              {o.shipment.carrier}: <strong>{o.shipment.tracking_no}</strong>
+              {shipment.carrier}: <strong>{shipment.tracking_no}</strong>
             </p>
           )}
         </div>

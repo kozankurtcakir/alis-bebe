@@ -5,7 +5,7 @@ Bu dosya projenin ana talimat dosyasıdır. Her oturumda önce bu dosya okunur v
 ## Proje durumu
 
 - **Genel onay:** Proje sahibi 24.11.2026'da mimariyi, veritabanı taslağını, akışları, 15 aşamayı, görsel yönü ve bütçeyi onayladı; aşamaların sırayla kurulmasını istedi.
-- **Güncel aşama:** Aşama 0-10 tamam (26.11.2026); sırada Aşama 11 (iptal ve iade) tasarımı. Ayrıntı: `docs/asamalar.md`.
+- **Güncel aşama:** Aşama 0-11 tamam (29.11.2026; Aşama 11 elle denenmeden, proje sahibinin isteğiyle kapandı); sırada Aşama 12 (raporlar ve ayarlar) tasarımı. Ayrıntı: `docs/asamalar.md`.
 - Bir karar kesinleştiğinde veya aşama bittiğinde bu bölüm, "Kararlar" bölümü ve `docs/asamalar.md` güncellenir.
 
 ## Belgeler
@@ -129,6 +129,7 @@ Altyapı bunları destekler; ancak hiçbir çıktı hukuki danışmanlık yerine
 - Sipariş: Super Admin, Admin ve Order Manager onaylar. EFT'de tek kişi yeterli; bekleme 2 iş günü. Kapıda ödeme ve telefon doğrulaması ayarlanabilir, değerleri yayına yakın belirlenir. Kargo 200 TL, ara toplam 1.000 TL ve üzeriyse ücretsiz (hediye paketi hesaba katılmaz); ayarlanabilir. İsteyene sipariş başına 5 TL hediye paketi. Mağazadan teslimde kargo ücreti yok, mağazada ödenebilir; 7 gün beklenir, sonra panelde uyarı çıkar. Fatura bireysel veya kurumsal; T.C. kimlik no istenmez. Siparişte e-posta şart. Değişim, kısmi iade, mağazadan teslim ve taksit ilk sürümde var.
 - Kart: sahte sağlayıcıyla kuruldu, yalnızca yerelde çalışır; gerçek sağlayıcı seçilince onun test ortamında ayrıca denenmeden kart ödemesi çalışıyor sayılmaz. Stok 30 dk ayrılır (ayarlanabilir). Tek çekim açık, taksit altyapısı kapalı; "kartımı hatırla" yok. Çift ödeme kendiliğinden iade edilmez, panelde uyarı çıkar. Kart kapalı başlar.
 - Kargo: şimdilik yalnızca manuel yol; firma listesi boş başlar, panelden eklenir. Bölünmüş gönderi ilk sürümde yok. Takip numarası zorunlu, yanlışsa kargodayken düzeltilir. A6 adres etiketi. Kapıda ödeme parasını sipariş başına yalnızca Super Admin ve Admin yazar.
+- İptal ve iade: onaydan önce müşteri doğrudan iptal eder, sonra iptal talebi açar; paket kargoya verilince talep kapanır. İade ve değişim teslimden sonra, personel kararıyla; iade kodu `IA…`. Depo müşteri bilgisini görmez. Para iadesini SA, A ve OM ister, yalnızca SA ve A onaylar; iade ödeneni aşamaz, çift iade olmaz. IBAN iade bitince silinir. Dönen paket kendiliğinden iade kaydı açar. İade süresi 14 gün ve iade kargosu kuralları ayarlanabilir, hukukçu kesinleştirene kadar deneme değeridir.
 - Sabit yayın tarihi yok; aşama bazlı ilerlenir.
 - Geliştirme bilgisayarı: Windows 11, 16 GB RAM. Docker zorlanırsa ücretsiz bulut geliştirme projesine geçilir.
 - Görsel yön: Odunpazarı evleri. Petrol `#17454F`, hardal `#F4B942` (üzerinde petrol yazı), nar `#B93A4B`, nane `#CFE8E1`, zemin `#F4F9F8`. Yazı tipi: Baloo 2 ve Figtree.

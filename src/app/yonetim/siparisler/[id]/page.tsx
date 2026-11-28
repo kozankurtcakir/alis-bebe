@@ -34,6 +34,13 @@ import { Fact, ItemList, Totals } from "@/modules/orders/parts";
 import { getOrderDetail, type OrderDetail } from "@/modules/orders/queries";
 import { CodSettlement, Shipment } from "@/modules/shipping/panel";
 import { listCarriers } from "@/modules/shipping/queries";
+import {
+  Cancellations,
+  OrderReturnList,
+  Refunds,
+  refundSources,
+} from "@/modules/returns/panel";
+import { getOrderReturns } from "@/modules/returns/queries";
 
 export const metadata: Metadata = { title: "Sipariş" };
 
@@ -44,6 +51,8 @@ export default async function OrderDetailPage({
   const { id } = await params;
   const o = await getOrderDetail(id);
   if (!o) notFound();
+  const returns = await getOrderReturns(o.id);
+  const money = { id: o.id, status: o.order_status, payment: o.payment_method };
 
   const can = (permission: string) => permissions.includes(permission);
   const ships =
@@ -172,6 +181,25 @@ export default async function OrderDetailPage({
             carriers={carriers}
             canWrite={can("shipping.write")}
           />
+        </Section>
+      )}
+
+      {returns.cancellations.length > 0 && (
+        <Section title="İptal talebi">
+          <Cancellations list={returns.cancellations} can={can} />
+        </Section>
+      )}
+
+      {(returns.returns.length > 0 || returns.can_open) && (
+        <Section title="İade ve değişim">
+          <OrderReturnList order={o.id} data={returns} can={can} />
+        </Section>
+      )}
+
+      {(returns.refunds.length > 0 ||
+        refundSources(returns, money).length > 0) && (
+        <Section title="Para iadesi">
+          <Refunds order={money} data={returns} can={can} />
         </Section>
       )}
 
@@ -356,7 +384,8 @@ function Transfers({
 }) {
   if (order.transfers.length === 0) return <p>Havale yazılmadı.</p>;
   const decidable =
-    order.order_status === "pending_payment" || order.cancel_code === "expired";
+    order.order_status === "pending_payment" ||
+    order.order_status === "cancelled";
   return (
     <ul className="space-y-4">
       {order.transfers.map((t) => (

@@ -110,6 +110,11 @@ export async function removeCategory(category: string) {
     delete from public.stock_movements where variant_id in ${variants};
     delete from public.stock_reservations where variant_id in ${variants};
     delete from public.outbox_jobs where payload ->> 'order_id' in (select order_id::text from sil_siparis);
+    delete from public.refund_events where refund_id in (
+      select id from public.refunds where order_id in (select order_id from sil_siparis));
+    delete from public.return_items where request_id in (
+      select id from public.return_requests where order_id in (select order_id from sil_siparis));
+    delete from public.refunds where order_id in (select order_id from sil_siparis);
     delete from public.bank_transfers where payment_id in (
       select id from public.payments where order_id in (select order_id from sil_siparis));
     ${["payment_events where attempt_id", "payment_attempts where id"]
@@ -132,6 +137,9 @@ export async function removeCategory(category: string) {
       .join(" ")}
     delete from public.shipments where id in (select id from sil_gonderi);
     ${[
+      "refund_accounts",
+      "return_requests",
+      "cancellation_requests",
       "payments",
       "order_legal_acceptances",
       "order_access_tokens",

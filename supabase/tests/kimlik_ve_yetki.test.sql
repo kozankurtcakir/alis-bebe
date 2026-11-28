@@ -82,8 +82,9 @@ select set_eq(
   $$ select p.proname::text from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
        and has_function_privilege('service_role', p.oid, 'execute') $$,
-  array['claim_emails', 'finish_email', 'attach_card_attempt', 'record_card_event', 'claim_card_checks'],
-  'service_role yalnızca e-posta kuyruğunu ve kart bildirimini çalıştırabilir');
+  array['claim_emails', 'finish_email', 'attach_card_attempt', 'record_card_event', 'claim_card_checks',
+    'claim_card_refund', 'record_card_refund', 'stale_card_refunds'],
+  'service_role yalnızca e-posta kuyruğunu ve kart sonuçlarını çalıştırabilir');
 
 select set_eq(
   $$ select p.proname::text from pg_proc p
@@ -91,7 +92,8 @@ select set_eq(
        and has_function_privilege('anon', p.oid, 'execute') $$,
   array['shop_categories', 'shop_products', 'shop_facets', 'shop_product',
     'cart_count', 'cart_get', 'cart_add', 'cart_set',
-    'checkout_options', 'place_order', 'get_order', 'cancel_my_order', 'begin_card_payment'],
+    'checkout_options', 'place_order', 'get_order', 'cancel_my_order', 'begin_card_payment',
+    'request_cancellation', 'open_my_return', 'cancel_my_return', 'set_my_refund_account'],
   'ziyaretçi yalnızca mağaza, sepet ve kendi siparişi fonksiyonlarını çalıştırabilir');
 
 select set_eq(
@@ -108,6 +110,10 @@ select set_eq(
     'checkout_options', 'place_order', 'get_order', 'cancel_my_order', 'begin_card_payment', 'my_orders', 'cancel_order',
     'match_transfer', 'confirm_transfer', 'verify_order_phone', 'add_order_note', 'approve_order',
     'advance_order', 'collect_store_payment', 'save_carrier', 'create_shipment', 'update_shipment', 'advance_shipment', 'record_cod', 'list_orders', 'set_settings', 'order_detail', 'order_summary',
+    'request_cancellation', 'open_my_return', 'cancel_my_return', 'set_my_refund_account', 'decide_cancellation', 'open_return', 'cancel_return',
+    'decide_return', 'receive_return', 'inspect_return', 'create_exchange_shipment', 'hand_over_exchange', 'exchange_to_refund', 'set_refund_account',
+    'reveal_refund_account', 'request_refund', 'approve_refund', 'cancel_refund', 'record_manual_refund', 'list_returns', 'return_detail',
+    'return_summary', 'order_returns',
     'is_active_session', 'has_permission', 'fold_tr'],
   'giriş yapan kullanıcı yalnızca listedeki fonksiyonları çalıştırabilir');
 

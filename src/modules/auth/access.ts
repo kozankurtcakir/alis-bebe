@@ -42,8 +42,9 @@ export async function requireStaff() {
   return access;
 }
 
-export async function requirePermission(permission: string) {
+export async function requirePermission(permission: string | string[]) {
   const access = await requireStaff();
-  if (!access.permissions.includes(permission)) notFound();
+  const any = [permission].flat();
+  if (!any.some((p) => access.permissions.includes(p))) notFound();
   return access;
 }

@@ -126,3 +126,38 @@ describe("ortam", () => {
     }
   });
 });
+
+describe("sahte para iadesi", () => {
+  const input = (amount: number) => ({
+    id: crypto.randomUUID(),
+    attempt: crypto.randomUUID(),
+    ref: "S-1",
+    amount,
+  });
+
+  it("aynı kimliği bir kez işler", async () => {
+    const i = input(10000);
+    const first = await fake.refund(i);
+    expect(first).toEqual({ status: "done", ref: `SI-${i.id}` });
+    expect(await fake.refund({ ...i, amount: 99900 })).toBe(first);
+    expect(await fake.queryRefund(i.id)).toBe(first);
+  });
+
+  it("reddi bildirir", async () => {
+    const i = input(10014);
+    expect(await fake.refund(i)).toMatchObject({ status: "failed" });
+    expect(await fake.queryRefund(i.id)).toMatchObject({ status: "failed" });
+  });
+
+  it("cevap kaybolsa da iade yapılmıştır", async () => {
+    const i = input(10013);
+    await expect(fake.refund(i)).rejects.toThrow();
+    expect(await fake.queryRefund(i.id)).toMatchObject({ status: "done" });
+  });
+
+  it("ulaşmayan istek sağlayıcıda yoktur", async () => {
+    const i = input(10015);
+    await expect(fake.refund(i)).rejects.toThrow();
+    expect(await fake.queryRefund(i.id)).toBe("missing");
+  });
+});

@@ -15,7 +15,7 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 | 8 | Sipariş, EFT, kapıda ödeme, mağazadan teslim | Geçerli ve yasak tüm durum geçişleri testli | Tamam (25.11.2026); proje sahibi onayladı |
 | 9 | Kart ödemesi | Başarılı, red, tekrar, gecikme, sahte bildirim testli | Tamam (25.11.2026); proje sahibi onayladı. Yalnızca sahte sağlayıcıyla denendi |
 | 10 | Kargo | Çift gönderi yok; manuel yol çalışır | Tamam (26.11.2026); proje sahibi onayladı. Firma bağlantısı yok, yalnızca manuel yol |
-| 11 | İptal ve iade | İade ödeneni aşamaz; çift iade yok | Bekliyor |
+| 11 | İptal ve iade | İade ödeneni aşamaz; çift iade yok | Tamam (29.11.2026); otomatik testler geçti. Proje sahibi elle denemeden devam edilmesini istedi. Kart iadesi yalnızca sahte sağlayıcıyla denendi |
 | 12 | Raporlar ve ayarlar | Elle hesaplanan toplamla birebir | Bekliyor |
 | 13 | Yayın hazırlığı | Uzman kontrolü tamam; kritik bulgu yok | Bekliyor |
 | 14 | Yayın | Geri yükleme testi; gerçek sipariş ve iade başarılı | Bekliyor |
@@ -49,6 +49,16 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 5. Firma API'sine kadar A6 adres etiketi basılır.
 6. Kapıda ödeme parası sipariş başına elle yazılır; yalnızca Super Admin ve Admin.
 
+## Aşama 11 iş kararları (26.11.2026)
+
+1. Onaydan önce müşteri siparişi doğrudan iptal eder. "Onaylandı" ve "Hazırlanıyor" durumunda iptal talebi açar, personel karar verir. Talep açıkken paket kargoya verilirse talep kendiliğinden kapanır, müşteriye iade yolu gösterilir.
+2. Ürün iadesi ve değişim yalnızca teslim edilmiş siparişte; üye ve misafir ürün, adet ve neden seçer, personel karar verir. Onaylanan talebe paketin üstüne yazılacak iade kodu (`IA…`) verilir.
+3. Depo paketi teslim alır ve ürünleri kontrol eder; müşteri bilgisini görmez. Satılabilir ürün stoğa ters kayıtla döner.
+4. Talebe Super Admin, Admin ve Order Manager karar verir; Customer Service talep açar ama karar veremez. Para iadesini Super Admin, Admin ve Order Manager ister; yalnızca Super Admin ve Admin onaylar. İade tutarı ödenen tutarı aşamaz; aynı iade ve aynı banka işlemi iki kez yazılamaz.
+5. Kart siparişi karta, havale/EFT siparişi müşterinin verdiği IBAN'a, mağazada ödenen sipariş nakit, POS veya havaleyle iade edilir. IBAN iade bitince silinir; panelde maskeli görünür.
+6. Kapıya dönen (teslim edilemeyen) paket kendiliğinden iade kaydı açar.
+7. İade süresi 14 gün; iade kargosunu mağaza öder (kusurlu veya yanlış üründe her zaman); sipariş tamamen dönerse kargo ücreti de önerilir. Üçü de ayarlanabilir, mevzuata bağlı olduğu için hukukçu kesinleştirene kadar deneme değeridir.
+
 ## Proje sahibinin paralel işleri
 
 - [ ] Node.js'i 24.16 veya üstüne güncelleme (aşağıdaki teknik borç)
@@ -73,7 +83,6 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 - Sipariş e-postaları bir sipariş işleminin ardından gönderilir. Süresi dolan siparişin iletisi sıradaki işleme kadar bekler; zamanlanmış gönderim gerçek e-posta sağlayıcısıyla kurulacak. Şimdilik yalnızca yerel test kutusuna gider.
 - Misafir, farklı telefon ve e-postalarla çok sayıda sipariş açıp stok ayırtabilir; istek sınırı Aşama 13'te.
 - Deneme modu; sözleşmeler taslakken veya kargo, hediye paketi ve kapıda ödeme KDV oranları girilmeden kapanmaz (hukukçu ve mali müşavir bekleniyor).
-- Para iadesinin kendisi Aşama 11'de; o zamana kadar panelde "Para iadesi bekleyen" olarak görünür.
 - Aynı sekmede ikinci sipariş testi, istek anahtarı sayfadan verilmeden önceki kodda da geçiyordu; yani o değişiklik önlemdir, gösterilmiş bir hatanın düzeltmesi değildir.
 - Tarayıcı testleri yoğun bilgisayarda ara sıra düşüyor (25.11.2026: 5 saniye sınırı iki kez, test sürecinin çökmesi bir kez). Testler tek başına geçiyor; kesin neden bulunmadı. Çöken test temizliğini yapamaz, sahte ürünü kalır.
 - Sepet açmaya istek sınırı yok (Aşama 13). Süresi dolan misafir sepetleri, yeni misafir sepeti açıldıkça 100'er silinir.
@@ -82,7 +91,8 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 - İlçe listesi iki açık kaynaktan karşılaştırıldı (973 ilçe, aynı); resmî kaynakla yayından önce bir kez daha karşılaştırılacak. Yeni ilçe migration ile eklenir. Listede olmayan ilçeyle kayıtlı eski adres düzenlenmeden siparişte kullanılamaz.
 - Firma bağlantısı yok: durum kendiliğinden güncellenmez, etikette firma barkodu yok. Toplu etiket ve toplu "kargoya verildi" yok.
 - Kargo firmasının kestiği hizmet bedeli ayrı yazılmıyor; tutar eksik gelirse uyarı kalır. Nasıl yatırdığı firma seçilince netleşecek.
-- Önceden ödenmiş sipariş mağazaya geri dönerse para iadesi kendiliğinden başlamaz ve "Para iadesi bekleyen" listesine girmez; Aşama 11'de ele alınacak.
+- 29.11.2026'da tam tarayıcı turunda test sunucusu "50 eşzamanlı aynı bildirim" testi sırasında iz bırakmadan kapandı, sonraki 13 test bağlanamadı; sipariş testleri tek başına yeniden çalıştırılınca hepsi geçti. Node 24.15 hatasıyla uyumlu.
+- Panelde sayfa yenilenmeden geçişte yeni sayfa başlığı biraz geç geliyor; erişilebilirlik taraması bu anı yakalayınca test düşüyordu (29.11.2026). Testler artık taramadan önce yeni başlığı bekliyor.
 - 26.11.2026'da bir tam turda test sunucusu kapandı (kayıt bulunamadı, neden kanıtlanmadı; Node hatasıyla uyumlu). Sonraki tam turlar temiz geçti.
 - Hesap silme Aşama 13'te, hukukçuyla.
 - Olmayan ürün ve kategori sayfası 200 durumuyla ve `noindex` ile döner (Next `cacheComponents` sınırı); gerçek 404 Aşama 13'te SEO ile ele alınacak.

@@ -1,10 +1,17 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import type { PaymentEvent, PaymentProvider, PaymentStart } from "./provider";
+import type {
+  PaymentEvent,
+  PaymentProvider,
+  PaymentStart,
+  RefundInput,
+  RefundResult,
+} from "./provider";
 
 /*
  * Yalnızca bu bilgisayardaki denemeler için. Gerçek para hareketi ve kart bilgisi yoktur.
  * Bekleyen denemeler bellekte durur; sunucu yeniden başlayınca silinir.
+ * Para iadesinde tutarın kuruşu sonucu seçer: 13 cevap kaybolur, 14 reddedilir, 15 istek hiç ulaşmaz.
  */
 
 export const SIGNATURE_HEADER = "x-sahte-imza";
@@ -12,7 +19,9 @@ export const SIGNATURE_HEADER = "x-sahte-imza";
 type Pending = PaymentStart & { event?: PaymentEvent };
 const store = globalThis as typeof globalThis & {
   sahteOdemeler?: Map<string, Pending>;
+  sahteIadeler?: Map<string, RefundResult>;
 };
+const refunds = (store.sahteIadeler ??= new Map<string, RefundResult>());
 const pending = (store.sahteOdemeler ??= new Map<string, Pending>());
 
 export const sign = (secret: string, text: string) =>
@@ -50,6 +59,24 @@ export function fakeProvider(secret: string, siteUrl: string) {
 
     async query(attempt: string) {
       return pending.get(attempt)?.event ?? null;
+    },
+
+    async refund({ id, amount }: RefundInput) {
+      const kurus = amount % 100;
+      if (kurus === 15) throw new Error("istek ulaşmadı");
+      const known = refunds.get(id);
+      if (known) return known;
+      const result: RefundResult =
+        kurus === 14
+          ? { status: "failed", code: "reddedildi" }
+          : { status: "done", ref: `SI-${id}` };
+      refunds.set(id, result);
+      if (kurus === 13) throw new Error("cevap kayboldu");
+      return result;
+    },
+
+    async queryRefund(id: string) {
+      return refunds.get(id) ?? "missing";
     },
 
     verify(headers: Headers, body: string) {

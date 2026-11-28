@@ -30,6 +30,11 @@ const links: { href: string; label: string; permission: string[] | string }[] =
       label: "Siparişler",
       permission: "orders.read",
     },
+    {
+      href: "/yonetim/iadeler",
+      label: "İadeler",
+      permission: ["returns.receive", "returns.open"],
+    },
     { href: "/yonetim/katalog", label: "Ürünler", permission: "catalog.read" },
     {
       href: "/yonetim/katalog/kategoriler",

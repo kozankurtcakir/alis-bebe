@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePermission } from "@/modules/auth/access";
 import { getOrderSummary } from "@/modules/orders/queries";
+import { getReturnSummary } from "@/modules/returns/queries";
 import { getStockSummary } from "@/modules/stock/queries";
 
 export const metadata: Metadata = { title: "Yönetim" };
@@ -9,8 +10,9 @@ export const metadata: Metadata = { title: "Yönetim" };
 export default async function AdminPage() {
   const access = await requirePermission("dashboard.read");
   const can = (permission: string) => access.permissions.includes(permission);
-  const [orders, stock] = await Promise.all([
+  const [orders, returns, stock] = await Promise.all([
     can("orders.read") ? getOrderSummary() : null,
+    can("returns.receive") || can("returns.open") ? getReturnSummary() : null,
     can("stock.read") ? getStockSummary() : null,
   ]);
 
@@ -42,6 +44,38 @@ export default async function AdminPage() {
         label: "Kargodan para beklenen",
         value: orders.cod,
         href: `${list}cod`,
+      },
+    );
+  }
+  if (returns) {
+    const list = "/yonetim/iadeler?durum=";
+    if (can("orders.read")) {
+      cards.push({
+        label: "İptal talebi",
+        value: returns.cancellations,
+        href: "/yonetim/siparisler?durum=cancel_request",
+      });
+    }
+    cards.push(
+      {
+        label: "Karar bekleyen iade",
+        value: returns.open,
+        href: `${list}open`,
+      },
+      {
+        label: "Yolda olan iade",
+        value: returns.incoming,
+        href: `${list}approved`,
+      },
+      {
+        label: "Kontrol bekleyen iade",
+        value: returns.received,
+        href: `${list}received`,
+      },
+      {
+        label: "Gönderilecek değişim",
+        value: returns.sending,
+        href: `${list}sending`,
       },
     );
   }

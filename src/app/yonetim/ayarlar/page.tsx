@@ -131,6 +131,27 @@ export default async function SettingsPage() {
           />
         </Group>
 
+        <Group title="İade">
+          <p className="text-sm">
+            Süre ve ücret kurallarını yayından önce hukukçunuz kesinleştirmeli.
+          </p>
+          <Count
+            label="İade süresi (teslimden sonra gün)"
+            name="return_days"
+            value={s.return_days}
+          />
+          <CheckField
+            label="İade kargosunu mağaza öder (kusurlu veya yanlış üründe her zaman öder)"
+            name="return_store_pays"
+            defaultChecked={s.return_store_pays}
+          />
+          <CheckField
+            label="Siparişin tamamı dönerse kargo ücreti de iade tutarına önerilir"
+            name="refund_shipping"
+            defaultChecked={s.refund_shipping}
+          />
+        </Group>
+
         <Group title="Sınırlar ve yayın">
           <Count
             label="Kişi başına ödenmemiş sipariş"

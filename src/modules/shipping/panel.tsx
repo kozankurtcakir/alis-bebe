@@ -45,13 +45,6 @@ export function Shipment({
   canWrite: boolean;
 }) {
   const s = o.shipment;
-  const open = s?.status === "created" || s?.status === "handed_over";
-  const choices = carriers.filter((c) => c.is_active || c.id === s?.carrier_id);
-  const steps =
-    s && canWrite
-      ? shipmentSteps(s.status, s.carrier_id !== null && s.tracking_no !== null)
-      : [];
-
   return (
     <>
       {!s && <p>Açık gönderi yok.</p>}
@@ -63,28 +56,82 @@ export function Shipment({
         />
       )}
       {s && (
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <Fact label="Gönderi" value={s.our_ref} />
-          <Fact label="Gönderi durumu" value={shipmentStatuses[s.status]} />
-          <Fact label="Kargo firması" value={s.carrier ?? "Seçilmedi"} />
-          <Fact label="Takip numarası" value={s.tracking_no ?? "Yazılmadı"} />
-        </dl>
+        <ShipmentCard
+          shipment={s}
+          carriers={carriers}
+          canWrite={canWrite}
+          labelHref={`/yonetim/siparisler/${o.id}/etiket`}
+        />
       )}
-      {s && canWrite && (
+      {o.shipment_events.length > 0 && (
+        <details>
+          <summary className="min-h-11 py-2 font-semibold">
+            Gönderi geçmişi
+          </summary>
+          <ol className="space-y-3">
+            {o.shipment_events.map((e) => (
+              <li key={e.seq}>
+                <p className="break-words">{eventText(e)}</p>
+                <p className="text-sm break-words text-gri">
+                  {e.ref} · {formatDate(e.at)} · {e.actor ?? "Sistem"}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </>
+  );
+}
+
+/** Siparişin veya değişimin gönderisi. */
+export function ShipmentCard({
+  shipment: s,
+  carriers,
+  canWrite,
+  labelHref,
+}: {
+  shipment: {
+    id: string;
+    our_ref: string;
+    status: ShipmentStatus;
+    carrier_id: string | null;
+    carrier: string | null;
+    tracking_no: string | null;
+  };
+  carriers: Carrier[];
+  canWrite: boolean;
+  labelHref: string;
+}) {
+  const open = s.status === "created" || s.status === "handed_over";
+  const choices = carriers.filter((c) => c.is_active || c.id === s.carrier_id);
+  const steps = canWrite
+    ? shipmentSteps(s.status, s.carrier_id !== null && s.tracking_no !== null)
+    : [];
+
+  return (
+    <>
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <Fact label="Gönderi" value={s.our_ref} />
+        <Fact label="Gönderi durumu" value={shipmentStatuses[s.status]} />
+        <Fact label="Kargo firması" value={s.carrier ?? "Seçilmedi"} />
+        <Fact label="Takip numarası" value={s.tracking_no ?? "Yazılmadı"} />
+      </dl>
+      {canWrite && (
         <Link
-          href={`/yonetim/siparisler/${o.id}/etiket`}
+          href={labelHref}
           target="_blank"
           className="inline-flex min-h-11 items-center underline underline-offset-4"
         >
           Etiketi yazdır (yeni sekmede açılır)
         </Link>
       )}
-      {s && open && canWrite && choices.length === 0 && (
+      {open && canWrite && choices.length === 0 && (
         <p className="font-semibold text-nar">
           Önce Kargo firmaları sayfasından firma eklenmeli.
         </p>
       )}
-      {s && open && canWrite && choices.length > 0 && (
+      {open && canWrite && choices.length > 0 && (
         <PanelForm
           // Kaydedilen numara düzeltilmiş hâliyle görünür.
           key={`${s.carrier_id} ${s.tracking_no}`}
@@ -113,33 +160,15 @@ export function Shipment({
           />
         </PanelForm>
       )}
-      {s &&
-        steps.map((to) => (
-          <PanelForm
-            key={to}
-            action={advanceShipment}
-            hidden={{ id: s.id, to }}
-            submit={buttons[to] ?? to}
-            confirm={questions[to]}
-          />
-        ))}
-      {o.shipment_events.length > 0 && (
-        <details>
-          <summary className="min-h-11 py-2 font-semibold">
-            Gönderi geçmişi
-          </summary>
-          <ol className="space-y-3">
-            {o.shipment_events.map((e) => (
-              <li key={e.seq}>
-                <p className="break-words">{eventText(e)}</p>
-                <p className="text-sm break-words text-gri">
-                  {e.ref} · {formatDate(e.at)} · {e.actor ?? "Sistem"}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
+      {steps.map((to) => (
+        <PanelForm
+          key={to}
+          action={advanceShipment}
+          hidden={{ id: s.id, to }}
+          submit={buttons[to] ?? to}
+          confirm={questions[to]}
+        />
+      ))}
     </>
   );
 }

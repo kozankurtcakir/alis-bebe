@@ -212,6 +212,9 @@ export const settingsSchema = z.object({
   pickup_pay: on,
   pickup_days: count("Mağazada bekleme süresi"),
   pickup_address: line("Mağaza adresi"),
+  return_days: count("İade süresi"),
+  return_store_pays: on,
+  refund_shipping: on,
   max_unpaid: count("Ödenmemiş sipariş sınırı"),
   link_days: count("Bağlantı süresi"),
 });
