@@ -109,6 +109,18 @@ describe("ortam", () => {
     ).toBe(true);
   });
 
+  it("boş bırakılan e-posta ayarı yok sayılır; yayında yine zorunlu", () => {
+    const empty = { RESEND_API_KEY: "", MAIL_FROM: "", CRON_SECRET: "" };
+    const local = envSchema.safeParse({
+      ...live,
+      ...empty,
+      SITE_URL: "http://localhost:3100",
+    });
+    expect(local.success).toBe(true);
+    expect(local.data?.RESEND_API_KEY).toBeUndefined();
+    expect(envSchema.safeParse({ ...live, ...empty }).success).toBe(false);
+  });
+
   it("yerelde gizli anahtarsız da çalışır", () => {
     expect(
       envSchema.safeParse({ ...base, SITE_URL: "http://localhost:3000" })

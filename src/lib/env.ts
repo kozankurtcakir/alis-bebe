@@ -6,6 +6,10 @@ export const isLocalUrl = (url: string) =>
   ["127.0.0.1", "localhost"].includes(new URL(url).hostname);
 const isLocal = isLocalUrl;
 
+/** Boş bırakılan değer "yok" sayılır (testler .env.local'deki değeri böyle kapatır). */
+const unlessEmpty = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
+
 export const envSchema = z
   .object({
     SUPABASE_URL: z.url(),
@@ -16,16 +20,17 @@ export const envSchema = z
     // Yalnızca bu bilgisayardaki test posta kutusu.
     MAIL_URL: z.url().refine(isLocal).optional(),
     // Resend (e-posta sağlayıcısı). Yalnızca sunucuda; yerelde iletiler deneme adresine gider.
-    RESEND_API_KEY: z.string().startsWith("re_").optional(),
+    RESEND_API_KEY: unlessEmpty(z.string().startsWith("re_")),
     // Gönderen: "Aliş Bebe <siparis@alisbebe.com>" veya yalnızca adres.
-    MAIL_FROM: z
-      .string()
-      .regex(
-        /^([^<>\r\n]+ <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/,
-      )
-      .optional(),
+    MAIL_FROM: unlessEmpty(
+      z
+        .string()
+        .regex(
+          /^([^<>\r\n]+ <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/,
+        ),
+    ),
     // Zamanlanmış e-posta gönderimini çağıran Vercel görevinin anahtarı.
-    CRON_SECRET: z.string().min(32).optional(),
+    CRON_SECRET: unlessEmpty(z.string().min(32)),
     // Seçili ödeme sağlayıcısı; yoksa kart ödemesi kapalıdır.
     PAYMENT_PROVIDER: z.enum(["fake"]).optional(),
     FAKE_PAYMENT_SECRET: z.string().min(32).optional(),

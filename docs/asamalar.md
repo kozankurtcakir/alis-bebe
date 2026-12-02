@@ -80,7 +80,7 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 
 ## Proje sahibinin paralel işleri
 
-- [ ] Node.js'i 24.16 veya üstüne güncelleme (aşağıdaki teknik borç)
+- [x] Node.js 24.22.3'e güncellendi (03.12.2026)
 
 - [ ] Kişisel bakım: hukukçuyla ürün güvenliği ve kozmetik mevzuatı. Netleşene kadar sistem bu ürünleri yayınlamaz.
 - [ ] Mali müşavir: ürün türlerine göre KDV oranları (panelde hazır oran yok)
@@ -95,15 +95,16 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 - [ ] Hukukçu: hesap silmede siparişte kalan kişisel bilginin saklama süresi; IP saklama süresi (şimdilik 90 gün)
 - [ ] Hukukçu ve mali müşavir: Aşama 13b kontrolü (`docs/guvenlik-incelemesi.md` ve hukuki metinler)
 - [x] E-posta sağlayıcısı seçimi: Resend Pro (03.12.2026)
-- [ ] Resend hesabı (önce ücretsiz paket; yayında Pro'ya geçiş, ~20 USD/ay) ve alan adı doğrulaması (SPF, DKIM, DMARC). Hesap açılınca anahtar `.env.local`'e yazılıp bir kez denenir (iletiler yerelde `delivered@resend.dev`'e gider)
+- [x] Resend ücretsiz hesabı açıldı, anahtar `.env.local`'de; canlı deneme geçti (03.12.2026)
+- [ ] Resend: yayında Pro'ya geçiş (önce ücretsiz paket; yayında Pro'ya geçiş, ~20 USD/ay) ve alan adı doğrulaması (SPF, DKIM, DMARC). Hesap açılınca anahtar `.env.local`'e yazılıp bir kez denenir (iletiler yerelde `delivered@resend.dev`'e gider)
 - [ ] Yayından önce `docs/yayin.md` listesi (Vercel Pro ve Supabase Pro ücretlidir; satın almayı proje sahibi yapar)
 
 ## Teknik borçlar
 
-- Windows'ta Node 24.0–24.15, çok sayıda kısa bağlantıda iz bırakmadan çöküyor (nodejs/node#63620, kod 0xC0000409; 24.16'da düzeltildi, Linux'ta yok). 25.11.2026'da sunucu ve test süreci bu yüzden düştü; proje kodu içermeyen denemede de 3 turda 2 kez çöktü. Aşağıdaki "tarayıcı testleri ara sıra düşüyor" kaydının çökme kısmının nedeni de büyük olasılıkla budur.
+- Windows'ta Node 24.0–24.15, çok sayıda kısa bağlantıda iz bırakmadan çöküyor (nodejs/node#63620, kod 0xC0000409; 24.16'da düzeltildi, Linux'ta yok). 25.11.2026'da sunucu ve test süreci bu yüzden düştü; proje kodu içermeyen denemede de 3 turda 2 kez çöktü. Aşağıdaki "tarayıcı testleri ara sıra düşüyor" kaydının çökme kısmının nedeni de büyük olasılıkla budur. **03.12.2026: Node 24.22.3'e geçildi; ilk tam turda sunucu çökmedi, 108 tarayıcı testinin hepsi geçti.** Birkaç turda daha temiz geçerse bu ve aşağıdaki çökme kayıtları kapatılacak.
 - Gerçek kart sağlayıcısı seçilince: kendi test ortamında deneme, zamanlanmış ödeme sorgusu, CSP'de sağlayıcı adresleri, sağlayıcının bildirim biçimine göre boyut denetimi, süresi dolan ödeme sayfasının yenilenmesi (şimdilik açık denemenin sayfa adresi hiç yenilenmez). Bir günden eski sonuçsuz deneme kendiliğinden sorgulanmaz.
 - Sahte sağlayıcının denemeleri bellektedir; sunucu yeniden başlarsa açık deneme sonuçlanmaz.
-- Sipariş e-postaları işlemden hemen sonra ve yayında Vercel görevinin her 5 dakikadaki çağrısıyla (`/api/eposta`) gönderilir; zamanlanmış görev yerelde çalışmaz, yalnızca adresi birim testiyle denendi. Resend bağlantısı yalnızca sahte cevaplarla denendi; gerçek Resend hesabıyla (deneme adresine) bir kez denenmeden çalışıyor sayılmaz. İletiler düz metindir.
+- Sipariş e-postaları işlemden hemen sonra ve yayında Vercel görevinin her 5 dakikadaki çağrısıyla (`/api/eposta`) gönderilir; zamanlanmış görev yerelde çalışmaz, yalnızca adresi birim testiyle denendi. Resend bağlantısı 03.12.2026'da gerçek hesapla deneme adresine denendi (`RESEND_CANLI=1` ile elle çalışan test): ileti kabul edildi, yanlış anahtar reddedildi. Alan adıyla (`siparis@alisbebe.com`) gönderim alan adı doğrulanınca denenecek. Tarayıcı testleri .env.local'de anahtar olsa da yerel test kutusunu kullanır. İletiler düz metindir.
 - Deneme modu; sözleşmeler taslakken veya kargo, hediye paketi ve kapıda ödeme KDV oranları girilmeden kapanmaz (hukukçu ve mali müşavir bekleniyor).
 - Aynı sekmede ikinci sipariş testi, istek anahtarı sayfadan verilmeden önceki kodda da geçiyordu; yani o değişiklik önlemdir, gösterilmiş bir hatanın düzeltmesi değildir.
 - Tarayıcı testleri yoğun bilgisayarda ara sıra düşüyor (25.11.2026: 5 saniye sınırı iki kez, test sürecinin çökmesi bir kez). Testler tek başına geçiyor; kesin neden bulunmadı. Çöken test temizliğini yapamaz, sahte ürünü kalır.

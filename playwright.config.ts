@@ -28,6 +28,8 @@ export default defineConfig({
     command: "npm run start -- -p 3100",
     url,
     reuseExistingServer: false,
-    env: { SITE_URL: url },
+    // E-postalar her zaman yerel test kutusuna: .env.local'de Resend anahtarı olsa da testler
+    // gerçek sağlayıcıya ileti göndermez (ücretsiz pakette günde 100 ileti sınırı var).
+    env: { SITE_URL: url, RESEND_API_KEY: "", MAIL_FROM: "", CRON_SECRET: "" },
   },
 });
