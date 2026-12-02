@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Field } from "@/components/fields";
+import { CheckField, Field } from "@/components/fields";
 import { PanelForm } from "@/components/panel-form";
-import { saveProfile } from "@/modules/account/actions";
+import { deleteAccount, saveProfile } from "@/modules/account/actions";
 import { getProfile } from "@/modules/account/queries";
 import { formatPhone } from "@/modules/account/validation";
 import { requireUser } from "@/modules/auth/access";
@@ -56,6 +56,31 @@ export default async function AccountPage() {
       <form action={signOut}>
         <button className="min-h-12 underline">Çıkış yap</button>
       </form>
+      {!access.isStaff && (
+        <section aria-labelledby="hesap-sil" className="space-y-3">
+          <h2 id="hesap-sil" className="font-baslik text-xl font-bold">
+            Hesabımı sil
+          </h2>
+          <p>
+            Adınız, telefonunuz, adresleriniz, favorileriniz ve sepetiniz
+            silinir; ileti izinleriniz kapanır ve bu e-postayla bir daha giriş
+            yapamazsınız. Verdiğiniz siparişlerin bilgileri yasal saklama
+            süresi boyunca saklanır. Açık siparişiniz veya iadeniz varken hesap
+            silinemez. Bu işlem geri alınamaz.
+          </p>
+          <PanelForm
+            action={deleteAccount}
+            submit="Hesabımı sil"
+            confirm="Hesabınız kalıcı olarak silinecek. Emin misiniz?"
+          >
+            <CheckField
+              label="Hesabımın silineceğini anladım"
+              name="onay"
+              required
+            />
+          </PanelForm>
+        </section>
+      )}
     </div>
   );
 }

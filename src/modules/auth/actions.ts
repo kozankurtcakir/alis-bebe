@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { env } from "@/lib/env";
+import { requestIp, TOO_MANY, withinLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase";
 import { mergeGuestCart } from "@/modules/cart/guest";
 import { requireUser } from "./access";
@@ -46,6 +47,12 @@ function parse<T extends z.ZodType>(schema: T, form: FormData) {
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const { data, state } = parse(signUpSchema, form);
   if (!data) return state;
+  if (!(await withinLimit("signup_ip", await requestIp()))) {
+    return {
+      error: TOO_MANY,
+      values: { email: data.email, full_name: data.full_name },
+    };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
@@ -71,12 +78,20 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   if (!data) return state;
   const values = { email: data.email };
 
+  // Şifre denemesi: IP başına bütün denemeler, e-posta başına yalnızca hatalılar sayılır.
+  const [ipOk, emailOk] = await Promise.all([
+    withinLimit("login_ip", await requestIp()),
+    withinLimit("login_fail", data.email, { count: false }),
+  ]);
+  if (!ipOk || !emailOk) return { error: TOO_MANY, values };
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(data);
   if (error?.code === "email_not_confirmed") {
     return { error: "Önce e-posta adresinizi doğrulayın.", values };
   }
   if (error?.code === "invalid_credentials") {
+    await withinLimit("login_fail", data.email);
     return { error: "E-posta veya şifre hatalı.", values };
   }
   if (error) return { error: TRY_LATER, values };
@@ -112,6 +127,11 @@ export async function requestPasswordReset(
 ): Promise<FormState> {
   const { data, state } = parse(emailSchema, form);
   if (!data) return state;
+  const [ipOk, emailOk] = await Promise.all([
+    withinLimit("reset_ip", await requestIp()),
+    withinLimit("reset_email", data.email),
+  ]);
+  if (!ipOk || !emailOk) return { error: TOO_MANY };
 
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(data.email, {
@@ -198,12 +218,17 @@ export async function verifyMfa(
   const factor =
     factors?.totp[0] ?? factors?.all.find((f) => f.factor_type === "totp");
   if (!factor) return { error: "Önce kurulumu başlatın." };
+  // Altı haneli kod tahminle bulunamasın: hatalı kodlar kullanıcı başına sayılır.
+  if (!(await withinLimit("mfa_fail", access.userId, { count: false }))) {
+    return { error: TOO_MANY };
+  }
 
   const { error } = await supabase.auth.mfa.challengeAndVerify({
     factorId: factor.id,
     code: data.code,
   });
   if (error) {
+    await withinLimit("mfa_fail", access.userId);
     return { errors: { code: ["Kod hatalı veya süresi dolmuş."] } };
   }
   redirect(form.get("sonra") === "sifre" ? "/sifre-yenile" : "/yonetim");

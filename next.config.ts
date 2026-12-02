@@ -1,20 +1,8 @@
 import type { NextConfig } from "next";
 
-const isDev = process.env.NODE_ENV === "development";
-
-// Tarayıcıya hangi kaynaklara güveneceğini söyler (CSP).
-// 'unsafe-inline' Next.js'in satır içi betikleri için gerekli; Aşama 13'te sıkılaştırılacak.
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
-  "font-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
+// Sayfaların CSP başlığını src/proxy.ts her istekte yazar. Proxy'nin çalışmadığı yollar
+// (derlenmiş dosyalar, ürün görselleri, ödeme bildirimi) betik çalıştırmaz; onlara en sıkı kural.
+const assetCsp = "default-src 'none'; img-src 'self'; style-src 'self'; frame-ancestors 'none'";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -35,10 +23,18 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/(_next/static|_next/image|gorsel|api)/:path*",
+        headers: [{ key: "Content-Security-Policy", value: assetCsp }],
+      },
+      {
         source: "/(.*)",
         headers: [
-          { key: "Content-Security-Policy", value: csp },
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // Tarayıcı siteye iki yıl boyunca yalnızca https ile bağlanır (http'de yok sayılır).
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000",
+          },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",

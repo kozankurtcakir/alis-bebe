@@ -1,8 +1,10 @@
 import "server-only";
 import { z } from "zod";
 
-const isLocal = (url: string) =>
+/** Adres bu bilgisayarı mı gösteriyor? */
+export const isLocalUrl = (url: string) =>
   ["127.0.0.1", "localhost"].includes(new URL(url).hostname);
+const isLocal = isLocalUrl;
 
 export const envSchema = z
   .object({
@@ -19,6 +21,10 @@ export const envSchema = z
   })
   .refine((v) => v.PAYMENT_PROVIDER !== "fake" || isLocal(v.SITE_URL), {
     message: "Sahte ödeme sağlayıcısı yalnızca yerelde çalışır.",
+  })
+  // Yayında misafir siparişi, istek sınırı ve e-posta kuyruğu gizli anahtarla çalışır.
+  .refine((v) => isLocal(v.SITE_URL) || !!v.SUPABASE_SECRET_KEY, {
+    message: "Yayında SUPABASE_SECRET_KEY zorunludur.",
   });
 
 let cached: z.infer<typeof envSchema> | undefined;

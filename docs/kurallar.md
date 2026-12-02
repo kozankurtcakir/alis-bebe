@@ -135,3 +135,35 @@ Para iadesi önce `pending` yazılır, sonra sağlayıcıya gönderilir. Cevap g
 ## 7. Toplu inceleme ekranı
 
 Sorunsuz siparişler birlikte seçilip onaylanabilir. Şunlar toplu onaya **girmez**: tutar uyuşmazlığı, iade edilecek para, doğrulanmamış telefon, limit üstü kapıda ödeme, stok uyarısı. Her sipariş için ayrı onay kaydı yazılır.
+
+## 8. İstek sınırı, IP ve hesap silme (Aşama 13)
+
+İstek sınırı IP veya e-posta başınadır. Pencere sabittir; süre dolunca sayaç sıfırlanır. Değerler `src/lib/rate-limit.ts` içindedir.
+
+| İşlem | Sınır | Neye göre |
+|---|---|---|
+| Giriş denemesi | 15 dakikada 30 | IP |
+| Hatalı şifre | 15 dakikada 10 | E-posta (doğru şifre de bekler) |
+| Hatalı iki adımlı kod | 15 dakikada 10 | Kullanıcı |
+| Üye olma | Saatte 10 | IP |
+| Şifre yenileme | Saatte 10 / 3 | IP / e-posta |
+| Sipariş | 10 dakikada 5 | IP |
+| Yeni misafir sepeti | Saatte 20 | IP |
+| Arama | Dakikada 60 | IP (proxy sayar) |
+| İmzası tutmayan ödeme bildirimi | Dakikada 30 | IP |
+
+- IP'ye yalnızca Vercel'in yazdığı başlıktan güvenilir; başka sunucuda IP bilinmez sayılır ve IP sınırı uygulanmaz. Yerelde başlık yoksa sınır uygulanmaz.
+- Sayaç çalışmazsa işlem durdurulmaz (site açık kalır); hata sunucu kaydına yazılır.
+- Misafir siparişi yalnızca sunucudan gelir: veritabanı `place_order`'ı ziyaretçiye kapatır, sunucu IP sınırına baktıktan sonra gizli anahtarla çağırır.
+- Sayaçta IP ve e-posta açık yazılmaz, özeti yazılır.
+
+IP kaydı:
+- İşlem geçmişi ve sözleşme onayına IP yazılır. `ip_days` ayarı (varsayılan 90, 7–730 gün; yalnızca Super Admin) dolunca IP her gece silinir, kaydın kendisi kalır.
+- IP yalnızca yardımcı bilgidir; veritabanını doğrudan çağıran kişi kendi kaydına başka IP yazabilir.
+
+Hesap silme:
+- Yalnızca müşteri, Hesabım sayfasından siler. Personel önce rollerinden çıkarılır.
+- Açık sipariş, açık iptal veya iade talebi, bekleyen para iadesi varken silinemez. Teslim edilmiş, iptal edilmiş veya kapıdan dönmüş siparişler engel değildir.
+- Silinir: ad, telefon, adresler, favoriler, sepet, iade hesap bilgileri; açık ileti izinleri kapatılır (izin geçmişi kalır); giriş bilgisi (e-posta, şifre) Supabase Auth'tan silinir.
+- Kalır: siparişler ve içlerindeki ad, e-posta, telefon, adres (yasal saklama). Süre hukukçuyla belirlenecek.
+- Aynı e-postayla yeniden üye olunabilir; yeni hesap boş başlar.

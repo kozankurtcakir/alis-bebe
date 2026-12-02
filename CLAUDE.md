@@ -5,7 +5,7 @@ Bu dosya projenin ana talimat dosyasıdır. Her oturumda önce bu dosya okunur v
 ## Proje durumu
 
 - **Genel onay:** Proje sahibi 24.11.2026'da mimariyi, veritabanı taslağını, akışları, 15 aşamayı, görsel yönü ve bütçeyi onayladı; aşamaların sırayla kurulmasını istedi.
-- **Güncel aşama:** Aşama 0-12 tamam (29.11.2026; Aşama 11 elle denenmeden, proje sahibinin isteğiyle kapandı); sırada Aşama 13 (yayın hazırlığı) tasarımı. Ayrıntı: `docs/asamalar.md`.
+- **Güncel aşama:** Aşama 0-12 tamam (29.11.2026; Aşama 11 elle denenmeden, proje sahibinin isteğiyle kapandı). Aşama 13 ikiye ayrıldı: 13a (kod) tamam (03.12.2026, proje sahibi onayladı); 13b (uzman kontrolü) proje sahibinde, sonra Aşama 14 (yayın). Ayrıntı: `docs/asamalar.md`.
 - Bir karar kesinleştiğinde veya aşama bittiğinde bu bölüm, "Kararlar" bölümü ve `docs/asamalar.md` güncellenir.
 
 ## Belgeler
@@ -14,6 +14,8 @@ Bu dosya projenin ana talimat dosyasıdır. Her oturumda önce bu dosya okunur v
 - `docs/kurallar.md`: yetki listesi ve sipariş/ödeme/stok/iade kuralları. İlgili kodu yazmadan önce oku.
 - `docs/asamalar.md`: aşamalar, tamamlanma kriterleri, açık sorular.
 - `docs/taslaklar.html`: sayfa taslakları (tarayıcıda açılır).
+- `docs/guvenlik-incelemesi.md`: güvenlik incelemesi ve kalan riskler.
+- `docs/yayin.md`: yayın listesi (Aşama 14).
 - `AGENTS.md`: Next.js tarafından üretilir; Next kodu yazmadan önce `node_modules/next/dist/docs/` içindeki ilgili rehbere bak.
 
 ## Proje amacı
@@ -131,6 +133,7 @@ Altyapı bunları destekler; ancak hiçbir çıktı hukuki danışmanlık yerine
 - Kargo: şimdilik yalnızca manuel yol; firma listesi boş başlar, panelden eklenir. Bölünmüş gönderi ilk sürümde yok. Takip numarası zorunlu, yanlışsa kargodayken düzeltilir. A6 adres etiketi. Kapıda ödeme parasını sipariş başına yalnızca Super Admin ve Admin yazar.
 - İptal ve iade: onaydan önce müşteri doğrudan iptal eder, sonra iptal talebi açar; paket kargoya verilince talep kapanır. İade ve değişim teslimden sonra, personel kararıyla; iade kodu `IA…`. Depo müşteri bilgisini görmez. Para iadesini SA, A ve OM ister, yalnızca SA ve A onaylar; iade ödeneni aşamaz, çift iade olmaz. IBAN iade bitince silinir. Dönen paket kendiliğinden iade kaydı açar. İade süresi 14 gün ve iade kargosu kuralları ayarlanabilir, hukukçu kesinleştirene kadar deneme değeridir.
 - Raporlar: satış onay tarihine, para iadesi ödendiği güne yazılır (Türkiye günü); iptal edilen ve kapıdan dönen sipariş satışa girmez, yalnızca ürün iadeleri netten düşülür. Kâr bugünkü maliyetle hesaplanır, KDV tablosu bilgi amaçlıdır. Canlı hesap, en fazla 366 gün, kişisel veri yok; CSV indirmesi işlem geçmişine yazılır. Admin yalnızca tatilleri ve mağazadan teslim ayarlarını değiştirir. Bildirim tablosu ilk sürümde yok.
+- Yayın hazırlığı: CSP her isteğe özel şifreyle, satır içi betik yok. IP işlem geçmişine ve sözleşme onayına yazılır, 90 gün sonra silinir (ayarlanabilir). Hesap silme var: kişisel bilgi silinir, siparişler kalır; açık sipariş veya talep varken silinemez. İstek sınırı IP veya e-posta başına (`docs/kurallar.md` bölüm 8). Misafir siparişi yalnızca sunucudan.
 - Sabit yayın tarihi yok; aşama bazlı ilerlenir.
 - Geliştirme bilgisayarı: Windows 11, 16 GB RAM. Docker zorlanırsa ücretsiz bulut geliştirme projesine geçilir.
 - Görsel yön: Odunpazarı evleri. Petrol `#17454F`, hardal `#F4B942` (üzerinde petrol yazı), nar `#B93A4B`, nane `#CFE8E1`, zemin `#F4F9F8`. Yazı tipi: Baloo 2 ve Figtree.

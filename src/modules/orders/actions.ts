@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { PanelState } from "@/components/panel-form";
 import { cookieOptions } from "@/lib/env";
+import { requestIp, TOO_MANY, withinLimit } from "@/lib/rate-limit";
+import { createServiceClient } from "@/lib/supabase";
 import { getAccess, requirePermission } from "@/modules/auth/access";
 import { guestToken } from "@/modules/cart/guest";
 import { startPayment } from "@/modules/payments/service";
@@ -33,10 +35,18 @@ export const placeOrder: Action = async (_, form) => {
   const input = parseCheckout(form, !access);
   if (!input.data) return { error: input.error };
 
-  const { data, error } = await call("place_order", {
-    p_token: access ? null : await guestToken(),
-    p: input.data,
-  });
+  const ip = await requestIp();
+  if (!(await withinLimit("order_ip", ip))) return { error: TOO_MANY };
+  // Misafir siparişini veritabanı yalnızca sunucudan (gizli anahtarla) kabul eder;
+  // böylece IP sınırı, veritabanı adresi doğrudan çağrılarak aşılamaz.
+  const guest = access ? undefined : createServiceClient(ip);
+  if (guest === null) return { error: "İşlem yapılamadı. Biraz sonra yeniden deneyin." };
+
+  const { data, error } = await call(
+    "place_order",
+    { p_token: access ? null : await guestToken(), p: input.data },
+    guest,
+  );
   if (error !== null) return { error };
 
   const { order_no, token } = z

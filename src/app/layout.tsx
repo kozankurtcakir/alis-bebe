@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Baloo_2, Figtree } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 
 // "latin-ext" Türkçe ğ, ş, ı, İ harfleri için gereklidir.
@@ -20,7 +21,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Güvenlik başlığındaki tek seferlik şifre (nonce) her istekte değişir. Derlemede hazırlanan
+// sabit sayfa kabuğu bu şifreyi taşıyamaz; bu yüzden sayfalar her istekte çizilir.
+export const instant = false;
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  await connection();
   return (
     <html
       lang="tr"

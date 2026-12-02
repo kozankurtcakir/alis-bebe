@@ -240,7 +240,8 @@ test("taslak, kapalı kategori ve olmayan adres açılmaz", async ({ page }) => 
     "/kategori/olmayan",
     "/olmayan",
   ]) {
-    await page.goto(path);
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
     await expect(
       page.getByRole("heading", { name: "Sayfa bulunamadı" }),
       path,
@@ -250,6 +251,31 @@ test("taslak, kapalı kategori ve olmayan adres açılmaz", async ({ page }) => 
       /noindex/,
     );
     await expect(page.getByText("Gizli Taslak")).toHaveCount(0);
+  }
+});
+
+test("adresi değişen ürün ve kategori yeni adrese kalıcı yönlenir", async ({
+  page,
+}) => {
+  sql(`update public.products set slug = 'pahali-yeni-${tag}' where slug = 'pahali-${tag}';
+       update public.categories set slug = '${category}-yeni' where slug = '${category}';`);
+  try {
+    const product = await page.request.get(`/urun/pahali-${tag}?renk=lila`, {
+      maxRedirects: 0,
+    });
+    expect(product.status()).toBe(301);
+    expect(product.headers().location).toMatch(
+      new RegExp(`/urun/pahali-yeni-${tag}[?]renk=lila$`),
+    );
+    await page.goto(`/kategori/${category}`);
+    await expect(page).toHaveURL(new RegExp(`/kategori/${category}-yeni$`));
+    await expect(
+      page.getByRole("heading", { name: `Test ${tag}`, level: 1 }),
+    ).toBeVisible();
+  } finally {
+    sql(`update public.products set slug = 'pahali-${tag}' where slug = 'pahali-yeni-${tag}';
+         update public.categories set slug = '${category}' where slug = '${category}-yeni';
+         delete from public.slug_redirects where old_slug in ('pahali-yeni-${tag}', '${category}-yeni');`);
   }
 });
 

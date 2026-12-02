@@ -83,16 +83,16 @@ select set_eq(
      where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
        and has_function_privilege('service_role', p.oid, 'execute') $$,
   array['claim_emails', 'finish_email', 'attach_card_attempt', 'record_card_event', 'claim_card_checks',
-    'claim_card_refund', 'record_card_refund', 'stale_card_refunds'],
-  'service_role yalnızca e-posta kuyruğunu ve kart sonuçlarını çalıştırabilir');
+    'claim_card_refund', 'record_card_refund', 'stale_card_refunds', 'place_order', 'rate_limit_hit'],
+  'service_role yalnızca e-posta kuyruğunu, kart sonuçlarını, misafir siparişini ve istek sınırını çalıştırabilir');
 
 select set_eq(
   $$ select p.proname::text from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
        and has_function_privilege('anon', p.oid, 'execute') $$,
-  array['shop_categories', 'shop_products', 'shop_facets', 'shop_product',
+  array['shop_categories', 'shop_products', 'shop_facets', 'shop_product', 'shop_resolve',
     'cart_count', 'cart_get', 'cart_add', 'cart_set',
-    'checkout_options', 'place_order', 'get_order', 'cancel_my_order', 'begin_card_payment',
+    'checkout_options', 'get_order', 'cancel_my_order', 'begin_card_payment',
     'request_cancellation', 'open_my_return', 'cancel_my_return', 'set_my_refund_account'],
   'ziyaretçi yalnızca mağaza, sepet ve kendi siparişi fonksiyonlarını çalıştırabilir');
 
@@ -115,6 +115,7 @@ select set_eq(
     'reveal_refund_account', 'request_refund', 'approve_refund', 'cancel_refund', 'record_manual_refund', 'list_returns', 'return_detail',
     'return_summary', 'order_returns',
     'report_sales', 'report_products', 'report_stock', 'report_profit', 'log_report_export',
+    'shop_resolve', 'delete_my_account',
     'is_active_session', 'has_permission', 'fold_tr', 'basic_setting_keys'],
   'giriş yapan kullanıcı yalnızca listedeki fonksiyonları çalıştırabilir');
 

@@ -23,5 +23,10 @@ test("güvenlik başlıkları gönderilir", async ({ request }) => {
     "frame-ancestors 'none'",
   );
   expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["strict-transport-security"]).toBe("max-age=63072000");
   expect(headers["x-powered-by"]).toBeUndefined();
+
+  // Proxy'nin çalışmadığı yollar (görsel, derlenmiş dosya) betik çalıştırmaz.
+  const image = (await request.get("/gorsel/yok.webp")).headers();
+  expect(image["content-security-policy"]).toContain("default-src 'none'");
 });

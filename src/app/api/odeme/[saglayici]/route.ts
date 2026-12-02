@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { requestIp, withinLimit } from "@/lib/rate-limit";
 import { sendPendingEmails } from "@/modules/orders/mail";
 import { activeProvider, recordEvent } from "@/modules/payments/service";
 
@@ -21,8 +22,16 @@ export async function POST(
   if (!length) return answer(411);
   if (!(Number(length) <= MAX_BYTES)) return answer(413);
 
+  // İmzası tutmayan bildirimler IP başına sayılır; çoğalırsa imzaya bakılmadan durdurulur.
+  const ip = await requestIp();
+  if (!(await withinLimit("webhook_fail", ip, { count: false }))) {
+    return answer(429);
+  }
   const event = provider.verify(request.headers, await request.text());
-  if (!event) return answer(401);
+  if (!event) {
+    await withinLimit("webhook_fail", ip);
+    return answer(401);
+  }
 
   const result = await recordEvent(provider.name, event);
   if ("result" in result) {

@@ -167,6 +167,11 @@ export default async function SettingsPage() {
             name="link_days"
             value={s.link_days}
           />
+          <Count
+            label="IP adreslerinin saklanma süresi (gün, 7–730)"
+            name="ip_days"
+            value={s.ip_days}
+          />
           <Vat
             label="Kargo KDV oranı (%)"
             name="shipping_vat_bps"

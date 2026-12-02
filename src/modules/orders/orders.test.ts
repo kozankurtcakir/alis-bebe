@@ -212,6 +212,7 @@ describe("settingsSchema", () => {
     pickup_address: "Eskişehir",
     max_unpaid: "3",
     link_days: "90",
+    ip_days: "90",
     pickup_enabled: "on",
     card_minutes: "30",
     return_days: "14",

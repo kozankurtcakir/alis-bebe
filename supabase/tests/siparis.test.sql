@@ -120,8 +120,24 @@ begin
   if r like 'HATA%' then raise exception 'sepet: %', r; end if;
   return r::jsonb ->> 'token';
 end $$;
-create function tests.place(p_as text, p_token text, p jsonb) returns text language sql volatile as
-$$ select tests.run_as(p_as, format('select public.place_order(%L, %L)', p_token, p), 'aal1') $$;
+-- Misafir siparişini Next sunucusu gizli anahtarla (service_role) verir.
+create function tests.place(p_as text, p_token text, p jsonb) returns text language plpgsql volatile as $$
+declare
+  v_sql text := format('select public.place_order(%L, %L)', p_token, p);
+  v_result text;
+begin
+  if p_as is not null then return tests.run_as(p_as, v_sql, 'aal1'); end if;
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  begin
+    perform set_config('role', 'service_role', true);
+    execute v_sql into v_result;
+    perform set_config('role', 'postgres', true);
+  exception when others then
+    v_result := 'HATA ' || sqlstate || ' ' || sqlerrm;
+  end;
+  perform set_config('request.jwt.claims', '', true);
+  return v_result;
+end $$;
 
 -- Tek adımda sipariş verir ve adıyla saklar.
 create function tests.order(p_name text, p_as text, p_variant text, p_qty integer, p_total bigint, p_over jsonb default '{}')

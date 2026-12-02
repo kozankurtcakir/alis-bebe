@@ -16,12 +16,12 @@ Durum: taslak onaylandı. Aşama 2'de yalnızca o aşamanın tabloları kurulur;
 
 | Tablo | Alanlar | Kural |
 |---|---|---|
-| `profiles` | `id` (= `auth.users.id`), `full_name`, `phone?`, `is_active` | Kullanıcı yalnızca kendi ad/telefonunu değiştirir |
+| `profiles` | `id` (= `auth.users.id`), `full_name`, `phone?`, `is_active`, `deleted_at?` | Kullanıcı yalnızca kendi ad/telefonunu değiştirir. Hesap silinince satır kalır (siparişler bağlı), ad ve telefon silinir (Aşama 13) |
 | `roles` | `key`, `name` | Sabit 7 rol; Guest rol değildir |
 | `permissions` | `key`, `description` | Örnek: `orders.approve` |
 | `role_permissions` | `role_id`, `permission_id` | PK: ikisi birlikte |
 | `user_roles` | `user_id`, `role_id`, `granted_by`, `granted_at` | PK: kullanıcı+rol; yalnızca fonksiyonla yazılır |
-| `audit_logs` | `actor_id?`, `action`, `entity`, `entity_id`, `before?`, `after?`, `ip?` | Yalnızca ekleme; gizli veri yazılmaz |
+| `audit_logs` | `actor_id?`, `action`, `entity`, `entity_id`, `before?`, `after?`, `ip?` | Yalnızca ekleme; gizli veri yazılmaz. `ip` sunucunun `x-client-ip` başlığından yazılır, `ip_days` (90) gün sonra silinir; tek izinli değişiklik budur |
 | `addresses` | `user_id`, `title`, `recipient`, `phone`, `city`, `district`, `line`, `postal_code?`, `is_default` | Aşama 7; kullanıcı başına tek varsayılan, en fazla 10; il 81 ilden biri |
 
 ## Katalog (Aşama 3)
@@ -89,7 +89,7 @@ Değişmez eşitlikler:
 | `order_access_tokens` | `order_id`, `token_hash`, `expires_at` | Düz kod saklanmaz; süre `link_days` ayarı |
 | `invoices` (sonra) | `order_id`, `invoice_no`, `issued_at`, `file_path` | Özel depolama |
 
-Sipariş tablolarına kimse doğrudan yazamaz. Müşteri `checkout_options`, `place_order`, `get_order`, `cancel_my_order`, `begin_card_payment`, `my_orders`; personel `list_orders`, `order_detail`, `order_summary`, `match_transfer`, `confirm_transfer`, `verify_order_phone`, `add_order_note`, `approve_order`, `advance_order`, `collect_store_payment`, `cancel_order`, `set_settings` çağırır. `claim_emails`, `finish_email`, `attach_card_attempt`, `record_card_event` ve `claim_card_checks` yalnızca `service_role` içindir. Süresi dolan EFT ve kart siparişlerini `pg_cron` her 5 dakikada `private.expire_orders` ile iptal eder. Durum geçişlerini `private.guard_order` tetikleyicisi denetler.
+Sipariş tablolarına kimse doğrudan yazamaz. Müşteri `checkout_options`, `place_order`, `get_order`, `cancel_my_order`, `begin_card_payment`, `my_orders`; personel `list_orders`, `order_detail`, `order_summary`, `match_transfer`, `confirm_transfer`, `verify_order_phone`, `add_order_note`, `approve_order`, `advance_order`, `collect_store_payment`, `cancel_order`, `set_settings` çağırır. `claim_emails`, `finish_email`, `attach_card_attempt`, `record_card_event` ve `claim_card_checks` yalnızca `service_role` içindir. Misafir `place_order`'ı doğrudan çağıramaz; Next sunucusu IP sınırına baktıktan sonra `service_role` ile çağırır (Aşama 13). Üye kendi oturumuyla çağırır. Süresi dolan EFT ve kart siparişlerini `pg_cron` her 5 dakikada `private.expire_orders` ile iptal eder. Durum geçişlerini `private.guard_order` tetikleyicisi denetler.
 
 ## Ödeme (Aşama 8–9)
 
@@ -127,10 +127,12 @@ Bu tablolara kimse doğrudan yazamaz; `carriers` dışında kimse doğrudan okuy
 | Tablo | Alanlar | Aşama |
 |---|---|---|
 | `legal_documents` | `kind`, `version`, `title`, `body`, `is_draft`, `published_at` | 8; taslak varken deneme modu kapanmaz |
-| `order_legal_acceptances` | `order_id`, `document_id`, `rendered_body`, `accepted_at` | 8; yalnızca ekleme. `ip` Aşama 13'te |
+| `order_legal_acceptances` | `order_id`, `document_id`, `rendered_body`, `accepted_at`, `ip?` | 8; yalnızca ekleme. `ip` 13'te eklendi; `ip_days` gün sonra silinir |
 | `consents` | `seq`, `user_id`, `kind`, `granted`, `source`, `at` | 7; yalnızca ekleme, son kayıt geçerli |
 | `outbox_jobs` | `kind`, `payload`, `status`, `attempts`, `run_after`, `dedupe_key` | 8; gizli kod kuyrukta durmaz, gönderilirken üretilir |
 | `notifications` | `user_id?`, `kind`, `data`, `read_at?` | Kurulmadı; ilk sürümde panel kartları yeterli (Aşama 12 kararı) |
+| `rate_limits` | `bucket`, `subject` (sha256 özeti), `window_start`, `hits` | 13; istek sayacı. Yalnızca `rate_limit_hit` (service_role) yazar; bir günden eskisi saatte bir silinir |
+| `slug_redirects` | `kind` (`product`, `category`), `old_slug`, `target_id` | 13; adres değişince tetikleyici yazar. `shop_resolve` yalnızca mağazada görünen kaydın bugünkü adresini verir |
 | `settings` | `key`, `value jsonb`, `updated_by?` | 8'de sipariş ayarlarıyla kuruldu. Super Admin hepsini, Admin (`settings.basic`) yalnızca `holidays`, `pickup_address`, `pickup_days` ayarlarını okur ve değiştirir; her değişiklik işlem geçmişinde |
 
 ## Dosya depolama

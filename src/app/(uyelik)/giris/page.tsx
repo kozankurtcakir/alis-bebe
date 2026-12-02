@@ -9,10 +9,16 @@ export const metadata: Metadata = { title: "Giriş" };
 export default async function SignInPage({
   searchParams,
 }: PageProps<"/giris">) {
-  const next = nextPath((await searchParams).sonra);
+  const params = await searchParams;
+  const next = nextPath(params.sonra);
 
   return (
     <>
+      {params.hesap === "silindi" && (
+        <p role="status" className="rounded-xl bg-nane p-4">
+          Hesabınız silindi.
+        </p>
+      )}
       <h1 className="font-baslik text-3xl font-bold">Giriş yap</h1>
       <ActionForm
         action={signIn}

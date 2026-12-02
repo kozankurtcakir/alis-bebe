@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { dbErrorMessage } from "@/lib/db-error";
+import { requestIp, TOO_MANY, withinLimit } from "@/lib/rate-limit";
 import { createClient, hasSessionCookie } from "@/lib/supabase";
 import { guestToken, keepGuestToken, mergeGuestCart } from "./guest";
 
@@ -15,9 +16,14 @@ async function call(
 ) {
   const supabase = await createClient();
   // Girişte birleşememiş sepet varsa burada yeniden denenir.
-  if (await hasSessionCookie()) await mergeGuestCart(supabase);
+  const member = await hasSessionCookie();
+  if (member) await mergeGuestCart(supabase);
 
   const token = await guestToken();
+  // Kodsuz misafirin ilk eklemesi yeni sepet açar; bu IP başına sınırlıdır.
+  if (!member && !token && !(await withinLimit("cart_ip", await requestIp()))) {
+    return TOO_MANY;
+  }
   const { data, error } = await supabase.rpc(fn, { p_token: token, ...args });
   // Hatada da sayfa yenilenir: stok veya fiyat değişmiş olabilir.
   revalidatePath("/", "layout");

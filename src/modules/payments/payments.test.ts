@@ -101,6 +101,7 @@ describe("ortam", () => {
   const base = {
     SUPABASE_URL: "http://127.0.0.1:54321",
     SUPABASE_PUBLISHABLE_KEY: "k",
+    SUPABASE_SECRET_KEY: "s",
     SITE_URL: SITE,
     PAYMENT_PROVIDER: "fake",
     FAKE_PAYMENT_SECRET: SECRET,

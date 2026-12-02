@@ -217,6 +217,7 @@ export const settingsSchema = z.object({
   refund_shipping: on,
   max_unpaid: count("Ödenmemiş sipariş sınırı"),
   link_days: count("Bağlantı süresi"),
+  ip_days: count("IP saklama süresi"),
 });
 
 export type Settings = z.output<typeof settingsSchema>;

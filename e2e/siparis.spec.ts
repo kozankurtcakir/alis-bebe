@@ -622,13 +622,18 @@ const envValue = (key: string) =>
     .exec(readFileSync(".env.local", "utf8"))![1]
     .trim();
 
-async function rpc(fn: string, body: unknown) {
+/** Veritabanı API'si; `server` true ise Next sunucusu gibi gizli anahtarla çağırır. */
+async function rpc(fn: string, body: unknown, server = false) {
+  const key = envValue(
+    server ? "SUPABASE_SECRET_KEY" : "SUPABASE_PUBLISHABLE_KEY",
+  );
   const response = await fetch(
     `${envValue("SUPABASE_URL")}/rest/v1/rpc/${fn}`,
     {
       method: "POST",
       headers: {
-        apikey: envValue("SUPABASE_PUBLISHABLE_KEY"),
+        apikey: key,
+        ...(server ? { authorization: `Bearer ${key}` } : {}),
         "content-type": "application/json",
       },
       body: JSON.stringify(body),
@@ -675,23 +680,24 @@ test("son ürüne 50 eşzamanlı sipariş: yalnızca biri olur", async ({}, info
     district: "Odunpazarı",
     line: "Deneme Mahallesi 1",
   };
+  const order = (token: string) => ({
+    p_token: token,
+    p: {
+      key: randomUUID(),
+      email: newEmail(),
+      phone: `+90555${randomInt(1_000_000, 9_999_999)}`,
+      name: "Deneme Kişi",
+      delivery: "shipping",
+      payment: "transfer",
+      expected_total: 30000,
+      documents,
+      address,
+    },
+  });
+  // Misafir siparişi veritabanı API'sinden doğrudan verilemez; yalnızca sunucu verir.
+  expect((await rpc("place_order", order(carts[0]))).ok).toBe(false);
   const results = await Promise.all(
-    carts.map((token) =>
-      rpc("place_order", {
-        p_token: token,
-        p: {
-          key: randomUUID(),
-          email: newEmail(),
-          phone: `+90555${randomInt(1_000_000, 9_999_999)}`,
-          name: "Deneme Kişi",
-          delivery: "shipping",
-          payment: "transfer",
-          expected_total: 30000,
-          documents,
-          address,
-        },
-      }),
-    ),
+    carts.map((token) => rpc("place_order", order(token), true)),
   );
   expect(results.filter((r) => r.ok)).toHaveLength(1);
   const messages = new Set(

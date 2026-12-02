@@ -33,6 +33,7 @@ const actionLabels: Record<string, string> = {
   "settings.update": "Ayar değişti",
   "report.export": "Rapor indirildi",
   "refund_account.revealed": "İade IBAN'ı gösterildi",
+  "account.deleted": "Üye hesabını sildi",
 };
 
 export const actionLabel = (key: string) =>

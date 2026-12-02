@@ -327,6 +327,7 @@ const settingsRow = z.object({
   refund_shipping: flag,
   max_unpaid: num,
   link_days: num,
+  ip_days: num,
 }) satisfies z.ZodType<Settings>;
 
 /** Admin'in de okuyup değiştirebildiği ayarlar (settings.basic). */

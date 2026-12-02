@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { PanelState } from "@/components/panel-form";
 import { dbErrorMessage } from "@/lib/db-error";
-import { createClient } from "@/lib/supabase";
+import { createClient, createServiceClient, requestIp } from "@/lib/supabase";
 import { requireUser } from "@/modules/auth/access";
 import { addressSchema, consentSchema, profileSchema } from "./validation";
 
@@ -77,4 +78,30 @@ export const setConsent: Action = async (_, form) => {
   return finish(granted ? "İzin verildi." : "İzin kaldırıldı.", (supabase) =>
     supabase.rpc("set_consent", { p_kind: kind, p_granted: granted }),
   );
+};
+
+/**
+ * Hesabı siler. Önce veritabanı açık sipariş olmadığını denetler ve kişisel bilgileri siler;
+ * sonra giriş bilgisi (e-posta, şifre) Supabase Auth'tan silinir. İkinci adım başarısız olsa da
+ * hesap kapalıdır; giriş yapılamaz.
+ */
+export const deleteAccount: Action = async (_, form) => {
+  const { userId } = await requireUser();
+  if (form.get("onay") !== "on") {
+    return { error: "Silmek için kutuyu işaretleyin." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) return { error: dbErrorMessage(error) };
+
+  const service = createServiceClient(await requestIp());
+  const purged = service
+    ? (await service.auth.admin.deleteUser(userId, true)).error
+    : new Error("gizli anahtar yok");
+  if (purged) console.error("Silinen hesabın giriş bilgisi kaldırılamadı:", userId);
+
+  await supabase.auth.signOut({ scope: "local" });
+  revalidatePath("/", "layout");
+  redirect("/giris?hesap=silindi");
 };

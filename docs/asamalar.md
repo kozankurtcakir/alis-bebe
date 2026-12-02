@@ -17,7 +17,8 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 | 10 | Kargo | Çift gönderi yok; manuel yol çalışır | Tamam (26.11.2026); proje sahibi onayladı. Firma bağlantısı yok, yalnızca manuel yol |
 | 11 | İptal ve iade | İade ödeneni aşamaz; çift iade yok | Tamam (29.11.2026); otomatik testler geçti. Proje sahibi elle denemeden devam edilmesini istedi. Kart iadesi yalnızca sahte sağlayıcıyla denendi |
 | 12 | Raporlar ve ayarlar | Elle hesaplanan toplamla birebir | Tamam (29.11.2026); proje sahibi onayladı. Toplamlar Mart 2020 deneme verisiyle elle hesaplanan değerlere birebir eşit |
-| 13 | Yayın hazırlığı | Uzman kontrolü tamam; kritik bulgu yok | Bekliyor |
+| 13a | Yayın hazırlığı: kod | Güvenlik incelemesi; CSP, istek sınırı, IP, hesap silme, 404 ve yönlendirme testli | Tamam (03.12.2026); proje sahibi onayladı |
+| 13b | Yayın hazırlığı: uzman kontrolü | Hukukçu ve mali müşavir kontrolü tamam; kritik bulgu yok | Bekliyor (proje sahibi yürütür) |
 | 14 | Yayın | Geri yükleme testi; gerçek sipariş ve iade başarılı | Bekliyor |
 
 ## Aşama 8 iş kararları (25.11.2026)
@@ -69,6 +70,14 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 6. Admin temel ayarları değiştirir: resmî tatiller, mağaza adresi ve mağazada bekleme süresi. Geri kalan ayarlar yalnızca Super Admin'dedir.
 7. İşlem geçmişi tarih aralığı, yapan kişinin e-postası ve işlem türüyle süzülür.
 
+## Aşama 13 iş kararları (29.11.2026)
+
+1. Güvenlik başlığı (CSP) her isteğe özel şifreyle (nonce) yazılır; satır içi betiğe izin yoktur. Bunun için her sayfa istek anında çizilir; yerel ölçümde hız farkı görülmedi.
+2. İstemci IP'si işlem geçmişine ve sözleşme onayına yazılır, 90 gün sonra silinir (`ip_days`, 7–730 gün, Super Admin).
+3. Hesap silme şimdi kuruldu: kişisel bilgi silinir, siparişler yasal süre boyunca kalır. Açık sipariş veya talep varken silinemez.
+4. Aşama 13 ikiye ayrıldı: 13a kod (testlerle kapanır), 13b uzman kontrolü (proje sahibi yürütür).
+5. İstek sınırı başlangıç değerleri: misafir siparişi 10 dakikada 5, yeni sepet saatte 20, arama dakikada 60 (IP başına). Diğerleri `docs/kurallar.md` bölüm 8'de.
+
 ## Proje sahibinin paralel işleri
 
 - [ ] Node.js'i 24.16 veya üstüne güncelleme (aşağıdaki teknik borç)
@@ -83,19 +92,20 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 - [ ] iyzico ve PayTR teklifi: komisyon, vade, kısmi iade, taksit, sabit IP
 - [ ] Kargo teklifleri: API, test ortamı, kapıda tahsilat, iade kodu, sabit IP
 - [ ] Ürün fotoğrafları: açık zemin, 4:5 oran
+- [ ] Hukukçu: hesap silmede siparişte kalan kişisel bilginin saklama süresi; IP saklama süresi (şimdilik 90 gün)
+- [ ] Hukukçu ve mali müşavir: Aşama 13b kontrolü (`docs/guvenlik-incelemesi.md` ve hukuki metinler)
+- [ ] Yayından önce `docs/yayin.md` listesi (Vercel Pro ve Supabase Pro ücretlidir; satın almayı proje sahibi yapar)
 
 ## Teknik borçlar
 
 - Windows'ta Node 24.0–24.15, çok sayıda kısa bağlantıda iz bırakmadan çöküyor (nodejs/node#63620, kod 0xC0000409; 24.16'da düzeltildi, Linux'ta yok). 25.11.2026'da sunucu ve test süreci bu yüzden düştü; proje kodu içermeyen denemede de 3 turda 2 kez çöktü. Aşağıdaki "tarayıcı testleri ara sıra düşüyor" kaydının çökme kısmının nedeni de büyük olasılıkla budur.
 - Gerçek kart sağlayıcısı seçilince: kendi test ortamında deneme, zamanlanmış ödeme sorgusu, CSP'de sağlayıcı adresleri, sağlayıcının bildirim biçimine göre boyut denetimi, süresi dolan ödeme sayfasının yenilenmesi (şimdilik açık denemenin sayfa adresi hiç yenilenmez). Bir günden eski sonuçsuz deneme kendiliğinden sorgulanmaz.
-- Ödeme bildirimi adresine istek sınırı yok (Aşama 13); imzasız istek veritabanına ulaşmaz.
 - Sahte sağlayıcının denemeleri bellektedir; sunucu yeniden başlarsa açık deneme sonuçlanmaz.
 - Sipariş e-postaları bir sipariş işleminin ardından gönderilir. Süresi dolan siparişin iletisi sıradaki işleme kadar bekler; zamanlanmış gönderim gerçek e-posta sağlayıcısıyla kurulacak. Şimdilik yalnızca yerel test kutusuna gider.
-- Misafir, farklı telefon ve e-postalarla çok sayıda sipariş açıp stok ayırtabilir; istek sınırı Aşama 13'te.
 - Deneme modu; sözleşmeler taslakken veya kargo, hediye paketi ve kapıda ödeme KDV oranları girilmeden kapanmaz (hukukçu ve mali müşavir bekleniyor).
 - Aynı sekmede ikinci sipariş testi, istek anahtarı sayfadan verilmeden önceki kodda da geçiyordu; yani o değişiklik önlemdir, gösterilmiş bir hatanın düzeltmesi değildir.
 - Tarayıcı testleri yoğun bilgisayarda ara sıra düşüyor (25.11.2026: 5 saniye sınırı iki kez, test sürecinin çökmesi bir kez). Testler tek başına geçiyor; kesin neden bulunmadı. Çöken test temizliğini yapamaz, sahte ürünü kalır.
-- Sepet açmaya istek sınırı yok (Aşama 13). Süresi dolan misafir sepetleri, yeni misafir sepeti açıldıkça 100'er silinir.
+- Süresi dolan misafir sepetleri, yeni misafir sepeti açıldıkça 100'er silinir.
 - Sepet birleşirken 50 çeşidi aşan misafir ürünleri eklenmez.
 - Sepete 10 adede kadar ekleyerek düşük stok tahmin edilebilir; bilerek kabul edildi.
 - İlçe listesi iki açık kaynaktan karşılaştırıldı (973 ilçe, aynı); resmî kaynakla yayından önce bir kez daha karşılaştırılacak. Yeni ilçe migration ile eklenir. Listede olmayan ilçeyle kayıtlı eski adres düzenlenmeden siparişte kullanılamaz.
@@ -104,17 +114,19 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 - 29.11.2026'da tam tarayıcı turunda test sunucusu "50 eşzamanlı aynı bildirim" testi sırasında iz bırakmadan kapandı, sonraki 13 test bağlanamadı; sipariş testleri tek başına yeniden çalıştırılınca hepsi geçti. Node 24.15 hatasıyla uyumlu.
 - Panelde sayfa yenilenmeden geçişte yeni sayfa başlığı biraz geç geliyor; erişilebilirlik taraması bu anı yakalayınca test düşüyordu (29.11.2026). Testler artık taramadan önce yeni başlığı bekliyor.
 - 26.11.2026'da bir tam turda test sunucusu kapandı (kayıt bulunamadı, neden kanıtlanmadı; Node hatasıyla uyumlu). Sonraki tam turlar temiz geçti.
-- Hesap silme Aşama 13'te, hukukçuyla.
-- Olmayan ürün ve kategori sayfası 200 durumuyla ve `noindex` ile döner (Next `cacheComponents` sınırı); gerçek 404 Aşama 13'te SEO ile ele alınacak.
 - Arama sözcük başına bakar, yazım hatasını düzeltmez: "zıbınlar", adı "zıbın" olan ürünü bulmaz.
-- Mağaza aramasına istek sınırı yok; yayın altyapısıyla konacak (Aşama 13).
-- Ürün veya kategori adresi değişirse eski bağlantı çalışmaz; yönlendirme Aşama 13'te.
 - Aynı ürünü iki kişi aynı anda düzenlerse son kaydeden geçerli olur; önceki değer işlem geçmişinde kalır.
 - Depoya yükleme yetkisi olan personel, paneli atlayıp WebP diye işaretlenmiş başka içerik yükleyebilir; site bunu yalnızca görsel olarak sunar (`nosniff`).
 - ESLint 9 destek dışı; Next eklentileri ESLint 10'u destekleyince yükseltilecek (yalnızca geliştirme aracı).
-- CSP `script-src 'unsafe-inline'` içeriyor; Aşama 13'te sıkılaştırılacak.
 - `icon.svg` geçicidir; logo kararıyla değişecek.
 - GitHub deposu şimdilik herkese açık (proje sahibi 24.11.2026'da bilerek kabul etti); mümkün olunca özel yapılacak.
 - Yerel Supabase portları `0.0.0.0` üzerinde açılıyor; Docker'ın gelen bağlantı izni kapatılmadan ortak ağda çalıştırılmaz.
-- `audit_logs.ip` henüz doldurulmuyor; güvenilir istemci IP'si yayın altyapısıyla belirlenecek (Aşama 13).
-- Giriş denemesi sınırı IP başına; istekler Next.js sunucusundan gideceği için yayında gerçek istemci IP'siyle çalışması sağlanacak (Aşama 13).
+- Misafir yine farklı IP'lerden çok sayıda sipariş açıp stok ayırtabilir; IP sınırı bunu yalnızca yavaşlatır.
+- IP yalnızca yardımcı bilgidir: üye, veritabanını doğrudan çağırırsa kendi kaydına başka IP yazabilir.
+- Sepet ve arama, Supabase'e doğrudan istekle sınırsız çağrılabilir (stoğu etkilemez).
+- İstek sınırı sabit pencerelidir; pencere sınırında kısa süre iki katı istek geçebilir. Sayaç çalışmazsa sınır uygulanmaz.
+- İstek sınırı değerleri kodda (`src/lib/rate-limit.ts`); değiştirmek yeni sürüm ister, panelden değişmez.
+- Hesap silmenin ikinci adımı (Supabase Auth'tan silme) başarısız olursa e-posta orada kalır; sunucu kaydına yazılır, elle silinir.
+- Bulunamadı (404) sayfasında mağaza üst menüsü yok.
+- HSTS `includeSubDomains` olmadan; alan adının tüm alt adresleri HTTPS olunca eklenecek.
+- Yayında doğrulanacak: Vercel'in `x-forwarded-for` başlığı ve Supabase Auth IP sınırlarının yükseltilmesi (`docs/yayin.md`).
