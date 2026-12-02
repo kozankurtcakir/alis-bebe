@@ -20,7 +20,8 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:env": "node scripts/yerel-env.mjs",
-    "ilk-yonetici": "node scripts/ilk-yonetici.mjs"
+    "ilk-yonetici": "node scripts/ilk-yonetici.mjs",
+    "yayin-denetimi": "node scripts/yayin-denetimi.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

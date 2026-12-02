@@ -102,6 +102,10 @@ describe("ortam", () => {
     SUPABASE_URL: "http://127.0.0.1:54321",
     SUPABASE_PUBLISHABLE_KEY: "k",
     SUPABASE_SECRET_KEY: "s",
+    // Yayın için zorunlu e-posta ayarları: red yalnızca sahte sağlayıcıdan gelsin.
+    RESEND_API_KEY: "re_deneme",
+    MAIL_FROM: "siparis@alisbebe.com",
+    CRON_SECRET: SECRET,
     SITE_URL: SITE,
     PAYMENT_PROVIDER: "fake",
     FAKE_PAYMENT_SECRET: SECRET,

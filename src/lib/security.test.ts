@@ -69,10 +69,43 @@ describe("ortam", () => {
     SITE_URL: "https://alisbebe.com",
   };
 
-  it("yayında gizli anahtar zorunlu", () => {
-    expect(envSchema.safeParse(base).success).toBe(false);
+  const live = {
+    ...base,
+    SUPABASE_SECRET_KEY: "s",
+    RESEND_API_KEY: "re_deneme",
+    MAIL_FROM: "Aliş Bebe <siparis@alisbebe.com>",
+    CRON_SECRET: "x".repeat(32),
+  };
+
+  it("yayında gizli anahtar, e-posta sağlayıcısı ve görev anahtarı zorunlu", () => {
+    expect(envSchema.safeParse(live).success).toBe(true);
+    for (const key of [
+      "SUPABASE_SECRET_KEY",
+      "RESEND_API_KEY",
+      "MAIL_FROM",
+      "CRON_SECRET",
+    ] as const) {
+      const rest: Record<string, string> = { ...live };
+      delete rest[key];
+      expect(envSchema.safeParse(rest).success, key).toBe(false);
+    }
+  });
+
+  it("e-posta ayarları denetlenir", () => {
+    const bad = [
+      { RESEND_API_KEY: "sk_baska" },
+      { CRON_SECRET: "kisa" },
+      { MAIL_URL: "https://posta.ornek.com" },
+      { MAIL_FROM: "adres-degil" },
+      // Başlığa satır eklenemez.
+      { MAIL_FROM: "Aliş Bebe\r\nBcc: x@y.com <siparis@alisbebe.com>" },
+    ];
+    for (const over of bad) {
+      expect(envSchema.safeParse({ ...live, ...over }).success).toBe(false);
+    }
     expect(
-      envSchema.safeParse({ ...base, SUPABASE_SECRET_KEY: "s" }).success,
+      envSchema.safeParse({ ...live, MAIL_FROM: "siparis@alisbebe.com" })
+        .success,
     ).toBe(true);
   });
 

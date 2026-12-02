@@ -179,6 +179,9 @@ test("misafir sepeti: ekleme, adet, tutar ve değişen stok", async ({
   await page.reload();
   await expect(page.getByText("toplama eklenmedi")).toBeVisible();
   await expect(total).toHaveText("₺50,00");
+  // Ürün bağlantısının önceden yüklenmesi bitmeden ürün satıştan kalkarsa Next o isteğe
+  // 404 verir ve tarayıcı bunu hata olarak yazar (03.12.2026'da elle yeniden üretildi).
+  await page.waitForLoadState("networkidle");
   sql(
     `update public.products set status = 'draft' where slug = 'zibin-${tag}'`,
   );

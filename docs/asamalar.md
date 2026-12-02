@@ -19,7 +19,7 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 | 12 | Raporlar ve ayarlar | Elle hesaplanan toplamla birebir | Tamam (29.11.2026); proje sahibi onayladı. Toplamlar Mart 2020 deneme verisiyle elle hesaplanan değerlere birebir eşit |
 | 13a | Yayın hazırlığı: kod | Güvenlik incelemesi; CSP, istek sınırı, IP, hesap silme, 404 ve yönlendirme testli | Tamam (03.12.2026); proje sahibi onayladı |
 | 13b | Yayın hazırlığı: uzman kontrolü | Hukukçu ve mali müşavir kontrolü tamam; kritik bulgu yok | Bekliyor (proje sahibi yürütür) |
-| 14 | Yayın | Geri yükleme testi; gerçek sipariş ve iade başarılı | Bekliyor |
+| 14 | Yayın | Geri yükleme testi; gerçek sipariş ve iade başarılı | Hazırlık sürüyor (03.12.2026): e-posta karşılaştırması, yerel geri yükleme provası, yayın denetimi betiği. Yayının kendisi 13b, e-posta seçimi ve ücretli hesapları bekliyor |
 
 ## Aşama 8 iş kararları (25.11.2026)
 
@@ -94,6 +94,8 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 - [ ] Ürün fotoğrafları: açık zemin, 4:5 oran
 - [ ] Hukukçu: hesap silmede siparişte kalan kişisel bilginin saklama süresi; IP saklama süresi (şimdilik 90 gün)
 - [ ] Hukukçu ve mali müşavir: Aşama 13b kontrolü (`docs/guvenlik-incelemesi.md` ve hukuki metinler)
+- [x] E-posta sağlayıcısı seçimi: Resend Pro (03.12.2026)
+- [ ] Resend hesabı (önce ücretsiz paket; yayında Pro'ya geçiş, ~20 USD/ay) ve alan adı doğrulaması (SPF, DKIM, DMARC). Hesap açılınca anahtar `.env.local`'e yazılıp bir kez denenir (iletiler yerelde `delivered@resend.dev`'e gider)
 - [ ] Yayından önce `docs/yayin.md` listesi (Vercel Pro ve Supabase Pro ücretlidir; satın almayı proje sahibi yapar)
 
 ## Teknik borçlar
@@ -101,7 +103,7 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 - Windows'ta Node 24.0–24.15, çok sayıda kısa bağlantıda iz bırakmadan çöküyor (nodejs/node#63620, kod 0xC0000409; 24.16'da düzeltildi, Linux'ta yok). 25.11.2026'da sunucu ve test süreci bu yüzden düştü; proje kodu içermeyen denemede de 3 turda 2 kez çöktü. Aşağıdaki "tarayıcı testleri ara sıra düşüyor" kaydının çökme kısmının nedeni de büyük olasılıkla budur.
 - Gerçek kart sağlayıcısı seçilince: kendi test ortamında deneme, zamanlanmış ödeme sorgusu, CSP'de sağlayıcı adresleri, sağlayıcının bildirim biçimine göre boyut denetimi, süresi dolan ödeme sayfasının yenilenmesi (şimdilik açık denemenin sayfa adresi hiç yenilenmez). Bir günden eski sonuçsuz deneme kendiliğinden sorgulanmaz.
 - Sahte sağlayıcının denemeleri bellektedir; sunucu yeniden başlarsa açık deneme sonuçlanmaz.
-- Sipariş e-postaları bir sipariş işleminin ardından gönderilir. Süresi dolan siparişin iletisi sıradaki işleme kadar bekler; zamanlanmış gönderim gerçek e-posta sağlayıcısıyla kurulacak. Şimdilik yalnızca yerel test kutusuna gider.
+- Sipariş e-postaları işlemden hemen sonra ve yayında Vercel görevinin her 5 dakikadaki çağrısıyla (`/api/eposta`) gönderilir; zamanlanmış görev yerelde çalışmaz, yalnızca adresi birim testiyle denendi. Resend bağlantısı yalnızca sahte cevaplarla denendi; gerçek Resend hesabıyla (deneme adresine) bir kez denenmeden çalışıyor sayılmaz. İletiler düz metindir.
 - Deneme modu; sözleşmeler taslakken veya kargo, hediye paketi ve kapıda ödeme KDV oranları girilmeden kapanmaz (hukukçu ve mali müşavir bekleniyor).
 - Aynı sekmede ikinci sipariş testi, istek anahtarı sayfadan verilmeden önceki kodda da geçiyordu; yani o değişiklik önlemdir, gösterilmiş bir hatanın düzeltmesi değildir.
 - Tarayıcı testleri yoğun bilgisayarda ara sıra düşüyor (25.11.2026: 5 saniye sınırı iki kez, test sürecinin çökmesi bir kez). Testler tek başına geçiyor; kesin neden bulunmadı. Çöken test temizliğini yapamaz, sahte ürünü kalır.
@@ -111,7 +113,8 @@ Her aşamada ortak kriter: testler geçer, kritik güvenlik bulgusu kalmaz, gös
 - İlçe listesi iki açık kaynaktan karşılaştırıldı (973 ilçe, aynı); resmî kaynakla yayından önce bir kez daha karşılaştırılacak. Yeni ilçe migration ile eklenir. Listede olmayan ilçeyle kayıtlı eski adres düzenlenmeden siparişte kullanılamaz.
 - Firma bağlantısı yok: durum kendiliğinden güncellenmez, etikette firma barkodu yok. Toplu etiket ve toplu "kargoya verildi" yok.
 - Kargo firmasının kestiği hizmet bedeli ayrı yazılmıyor; tutar eksik gelirse uyarı kalır. Nasıl yatırdığı firma seçilince netleşecek.
-- 29.11.2026'da tam tarayıcı turunda test sunucusu "50 eşzamanlı aynı bildirim" testi sırasında iz bırakmadan kapandı, sonraki 13 test bağlanamadı; sipariş testleri tek başına yeniden çalıştırılınca hepsi geçti. Node 24.15 hatasıyla uyumlu.
+- 29.11.2026'da tam tarayıcı turunda test sunucusu "50 eşzamanlı aynı bildirim" testi sırasında iz bırakmadan kapandı, sonraki 13 test bağlanamadı; sipariş testleri tek başına yeniden çalıştırılınca hepsi geçti. Node 24.15 hatasıyla uyumlu. 03.12.2026'da aynısı yeniden oldu (aynı test, sonraki 21 test bağlanamadı); sipariş ve yayın testleri tek başına çalıştırılınca 54'ü de geçti. Node 24.16'ya geçince bu kaydın kapanıp kapanmadığına bakılacak.
+- Satıştan yeni kalkan ürünün bağlantısı ekrandayken başlayan önceden yükleme (prefetch) 404 alır ve tarayıcı konsoluna hata yazar; kullanıcıya görünmez, tıklayınca 404 sayfası açılır. 03.12.2026'da tarayıcıda yeniden üretildi; 404'ü Next'in kendisi verir, proxy değil. Sepet testi artık ürünü kaldırmadan önce önceden yüklemenin bitmesini bekler.
 - Panelde sayfa yenilenmeden geçişte yeni sayfa başlığı biraz geç geliyor; erişilebilirlik taraması bu anı yakalayınca test düşüyordu (29.11.2026). Testler artık taramadan önce yeni başlığı bekliyor.
 - 26.11.2026'da bir tam turda test sunucusu kapandı (kayıt bulunamadı, neden kanıtlanmadı; Node hatasıyla uyumlu). Sonraki tam turlar temiz geçti.
 - Arama sözcük başına bakar, yazım hatasını düzeltmez: "zıbınlar", adı "zıbın" olan ürünü bulmaz.

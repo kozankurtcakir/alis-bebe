@@ -13,8 +13,19 @@ export const envSchema = z
     SITE_URL: z.url(),
     // E-posta kuyruğu için; yoksa ileti gönderilmez, kuyrukta bekler.
     SUPABASE_SECRET_KEY: z.string().min(1).optional(),
-    // Yayına kadar yalnızca bu bilgisayardaki test posta kutusu.
+    // Yalnızca bu bilgisayardaki test posta kutusu.
     MAIL_URL: z.url().refine(isLocal).optional(),
+    // Resend (e-posta sağlayıcısı). Yalnızca sunucuda; yerelde iletiler deneme adresine gider.
+    RESEND_API_KEY: z.string().startsWith("re_").optional(),
+    // Gönderen: "Aliş Bebe <siparis@alisbebe.com>" veya yalnızca adres.
+    MAIL_FROM: z
+      .string()
+      .regex(
+        /^([^<>\r\n]+ <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/,
+      )
+      .optional(),
+    // Zamanlanmış e-posta gönderimini çağıran Vercel görevinin anahtarı.
+    CRON_SECRET: z.string().min(32).optional(),
     // Seçili ödeme sağlayıcısı; yoksa kart ödemesi kapalıdır.
     PAYMENT_PROVIDER: z.enum(["fake"]).optional(),
     FAKE_PAYMENT_SECRET: z.string().min(32).optional(),
@@ -25,7 +36,15 @@ export const envSchema = z
   // Yayında misafir siparişi, istek sınırı ve e-posta kuyruğu gizli anahtarla çalışır.
   .refine((v) => isLocal(v.SITE_URL) || !!v.SUPABASE_SECRET_KEY, {
     message: "Yayında SUPABASE_SECRET_KEY zorunludur.",
-  });
+  })
+  .refine((v) => !v.RESEND_API_KEY || !!v.MAIL_FROM, {
+    message: "RESEND_API_KEY ile MAIL_FROM da verilmelidir.",
+  })
+  // Yayında e-posta sessizce durmasın: sağlayıcı ve zamanlanmış gönderim zorunlu.
+  .refine(
+    (v) => isLocal(v.SITE_URL) || (!!v.RESEND_API_KEY && !!v.CRON_SECRET),
+    { message: "Yayında RESEND_API_KEY, MAIL_FROM ve CRON_SECRET zorunludur." },
+  );
 
 let cached: z.infer<typeof envSchema> | undefined;
 

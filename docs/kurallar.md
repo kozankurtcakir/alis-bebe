@@ -167,3 +167,13 @@ Hesap silme:
 - Silinir: ad, telefon, adresler, favoriler, sepet, iade hesap bilgileri; açık ileti izinleri kapatılır (izin geçmişi kalır); giriş bilgisi (e-posta, şifre) Supabase Auth'tan silinir.
 - Kalır: siparişler ve içlerindeki ad, e-posta, telefon, adres (yasal saklama). Süre hukukçuyla belirlenecek.
 - Aynı e-postayla yeniden üye olunabilir; yeni hesap boş başlar.
+
+## 9. E-posta gönderimi (Aşama 14)
+
+- Sağlayıcı Resend; `MailProvider` arayüzünün arkasındadır (`src/modules/orders/mail-provider.ts`). Anahtar yoksa yerel test kutusu kullanılır.
+- Her ileti kuyruktaki kimliğiyle "tekrar anahtarı" taşır: kuyruk yeniden denese de Resend aynı iletiyi 24 saat içinde ikinci kez göndermez.
+- Gönderilemeyen ileti 5 dakika arayla en fazla 5 kez denenir, sonra "başarısız" kalır.
+- Yerelde (yerel `SITE_URL`) Resend açıksa her ileti `delivered@resend.dev`'e gider; sahte adreslere gönderim yapılmaz.
+- Yayında `RESEND_API_KEY`, `MAIL_FROM` ve `CRON_SECRET` zorunludur; eksikse uygulama açılmaz.
+- Zamanlanmış gönderim adresi (`/api/eposta`) yalnızca `CRON_SECRET` ile çağrılır; bir çağrıda en fazla 100 ileti.
+- Hata kaydına yalnızca durum kodu yazılır; alıcı bilgisi yazılmaz.

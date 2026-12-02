@@ -132,7 +132,13 @@ function ReportTable({ section }: { section: Section }) {
       {section.rows.length === 0 ? (
         <p>Kayıt yok.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl bg-white">
+        // Dar ekranda yana kayar; klavyeyle de kaydırılabilsin diye odaklanabilir.
+        <div
+          role="region"
+          aria-label={`${section.title} tablosu`}
+          tabIndex={0}
+          className="overflow-x-auto rounded-xl bg-white"
+        >
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-gri/40">
